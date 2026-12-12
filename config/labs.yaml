@@ -1,0 +1,91 @@
+# RoboDaily 团队加分白名单（初版，欢迎增删）。
+# 匹配对象：
+#   orgs —— 与模型从论文首页抽出的作者单位做正则匹配（不区分大小写）
+#   pis  —— 与 arXiv 作者名精确匹配；常见姓名可加 aff 正则，要求单位也同时命中，避免同名误判
+# 分数：每篇取命中的最高分，团队分上限 15（见 robofig/daily.py TEAM_CAP）。
+# 原则：只是加分项，不决定入选；不是"名校名单"，而是具身方向持续产出高质量工作的组。
+
+orgs:
+  # 业界具身 / 机器人基础模型团队
+  - {name: Physical Intelligence, re: 'Physical Intelligence', pts: 12}
+  - {name: Google DeepMind, re: 'DeepMind|Google Research|Google Robotics', pts: 12}
+  - {name: NVIDIA, re: 'NVIDIA', pts: 10}
+  - {name: Toyota Research Institute, re: 'Toyota Research|\bTRI\b', pts: 10}
+  - {name: Meta FAIR, re: 'Meta (AI|FAIR|Reality)|\bFAIR\b', pts: 10}
+  - {name: RAI Institute, re: 'RAI Institute|AI Institute|Boston Dynamics', pts: 10}
+  - {name: Skild AI, re: 'Skild', pts: 10}
+  - {name: Figure AI / 1X / Tesla, re: 'Figure AI|\b1X\b|Tesla', pts: 8}
+  - {name: Microsoft Research, re: 'Microsoft', pts: 6}
+  - {name: OpenAI, re: 'OpenAI', pts: 8}
+  - {name: ByteDance Seed, re: 'ByteDance', pts: 8}
+  - {name: Alibaba / Qwen / DAMO, re: 'Alibaba|DAMO|Qwen', pts: 6}
+  - {name: Tencent Robotics X, re: 'Tencent', pts: 6}
+  - {name: Huawei Noah's Ark, re: 'Huawei|Noah', pts: 6}
+  - {name: AgiBot 智元, re: 'AgiBot|Zhiyuan Robot', pts: 8}
+  - {name: Galbot 银河通用, re: 'Galbot', pts: 8}
+  - {name: Unitree, re: 'Unitree', pts: 6}
+  - {name: Horizon Robotics, re: 'Horizon Robotics', pts: 6}
+  - {name: X Square / Spirit AI / Galaxea / Dexmal / Astribot, re: 'X Square|Spirit AI|Galaxea|Dexmal|Astribot', pts: 6}
+  # 学术机构（机器人方向强）
+  - {name: Stanford, re: 'Stanford', pts: 10}
+  - {name: UC Berkeley, re: 'Berkeley', pts: 10}
+  - {name: CMU, re: 'Carnegie Mellon|\bCMU\b', pts: 10}
+  - {name: MIT, re: 'Massachusetts Institute of Technology|\bMIT\b|CSAIL', pts: 10}
+  - {name: ETH Zurich, re: 'ETH Z[uü]rich|\bETH\b', pts: 10}
+  - {name: University of Washington, re: 'University of Washington', pts: 8}
+  - {name: UT Austin, re: 'Texas at Austin|UT Austin', pts: 8}
+  - {name: Princeton, re: 'Princeton', pts: 8}
+  - {name: Columbia, re: 'Columbia University', pts: 8}
+  - {name: NYU, re: 'New York University|\bNYU\b', pts: 8}
+  - {name: UCSD, re: 'San Diego|UCSD', pts: 8}
+  - {name: UPenn GRASP, re: 'Pennsylvania|GRASP', pts: 8}
+  - {name: Georgia Tech, re: 'Georgia Inst|Georgia Tech', pts: 6}
+  - {name: Oxford / Cambridge / Imperial / UCL, re: 'Oxford|Cambridge|Imperial College|University College London', pts: 6}
+  - {name: TUM / EPFL / Darmstadt, re: 'TU Munich|Technical University of Munich|\bTUM\b|EPFL|Darmstadt', pts: 6}
+  - {name: Tsinghua, re: 'Tsinghua', pts: 8}
+  - {name: Peking University, re: 'Peking University|\bPKU\b', pts: 8}
+  - {name: Shanghai Jiao Tong, re: 'Shanghai Jiao Tong|SJTU', pts: 8}
+  - {name: Shanghai AI Lab, re: 'Shanghai (AI|Artificial Intelligence) Lab', pts: 8}
+  - {name: BAAI, re: 'BAAI|Beijing Academy of Artificial Intelligence', pts: 6}
+  - {name: Shanghai Qi Zhi, re: 'Qi Zhi', pts: 6}
+  - {name: HKU / HKUST / CUHK, re: 'University of Hong Kong|\bHKU\b|HKUST|Hong Kong University of Science|Chinese University of Hong Kong|CUHK', pts: 6}
+  - {name: Zhejiang / Fudan / USTC / NUS / NTU, re: 'Zhejiang University|Fudan|USTC|Science and Technology of China|National University of Singapore|\bNUS\b|Nanyang', pts: 5}
+
+pis:
+  - {name: Sergey Levine}
+  - {name: Chelsea Finn}
+  - {name: Pieter Abbeel}
+  - {name: Jitendra Malik}
+  - {name: Ken Goldberg}
+  - {name: Shuran Song}
+  - {name: Jeannette Bohg}
+  - {name: Dorsa Sadigh}
+  - {name: Fei-Fei Li}
+  - {name: Li Fei-Fei}
+  - {name: Jiajun Wu}
+  - {name: Deepak Pathak}
+  - {name: Abhinav Gupta}
+  - {name: Russ Tedrake}
+  - {name: Pulkit Agrawal}
+  - {name: Dieter Fox}
+  - {name: Yuke Zhu}
+  - {name: Linxi Fan}
+  - {name: Lerrel Pinto}
+  - {name: Xiaolong Wang, aff: 'San Diego|UCSD'}
+  - {name: Hao Su, aff: 'San Diego|UCSD|Hillbot'}
+  - {name: Guanya Shi}
+  - {name: Marco Hutter}
+  - {name: Davide Scaramuzza}
+  - {name: Karol Hausman}
+  - {name: Andy Zeng}
+  - {name: Fei Xia, aff: 'Google|DeepMind'}
+  - {name: Ted Xiao}
+  - {name: Animesh Garg}
+  - {name: Huazhe Xu}
+  - {name: Yang Gao, aff: 'Tsinghua|Qi Zhi'}
+  - {name: He Wang, aff: 'Peking|Galbot'}
+  - {name: Cewu Lu}
+  - {name: Hao Dong, aff: 'Peking'}
+  - {name: Jianyu Chen, aff: 'Tsinghua'}
+  - {name: Ping Luo, aff: 'Hong Kong|HKU'}
+  - {name: Hongyang Li, aff: 'Hong Kong|HKU|Shanghai'}

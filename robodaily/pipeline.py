@@ -1,0 +1,481 @@
+"""RoboDaily：每天从 arXiv（cs.RO 全量 + cs.CV/LG/AI 关键词）和 HF Daily Papers 里挑 10 篇具身智能论文。
+
+流程（每步结果缓存在 data/daily/<date>/，可中断续跑）：
+1. fetch   —— arXiv RSS（当天公布的 new + cross-list，不含 replace）+ HF daily papers（近 3 天，取 upvotes）
+2. triage  —— 只看标题和摘要：相关性（core / adjacent / diffusion / off）、标签、初筛兴趣分 1–10
+3. deep    —— 初筛前 DEEP_N 篇下载 PDF：抽作者单位、实验证据、开源情况、新意/重要性/证据三项 1–5 分和入选理由；
+              tldr 生成"问题 / 方法 / 结果"三句（带数字核对）；figure 抽 Figure 1，figscore 给主图打分
+4. rank    —— 总分 100 = 研究质量 50 + 真机 5 + 开源 10 + 团队 ≤15（config/labs.yaml）+ HF 热度 10 + 主图 10
+5. render  —— site/<date>/index.html，site/index.html 是最新一期
+
+用法：python -m robodaily run [--url URL]；只重新生成页面：python -m robodaily render [DATE]
+遵守 arXiv 规范：RSS/PDF 请求间隔 3 秒；只为打分下载前 DEEP_N 篇 PDF，不对外分发 PDF。
+"""
+from __future__ import annotations
+
+import html
+import json
+import math
+import re
+import time
+import xml.etree.ElementTree as ET
+from concurrent.futures import ThreadPoolExecutor
+from datetime import date as Date, timedelta
+from email.utils import parsedate_to_datetime
+
+import requests
+import yaml
+
+from .common import CONFIG, DATA, ROOT, SITE, UA, append_jsonl, chat, figure_path, llm_base, pdf_path, read_jsonl
+
+LABS = CONFIG / "labs.yaml"
+CATS = ["cs.RO", "cs.CV", "cs.LG", "cs.AI"]
+DEEP_N = 36
+TOP_N = 10
+TEAM_CAP = 15
+PI_PTS = 15
+MAX_DIFFUSION = 2  # 前 10 里纯生成模型（非机器人）的论文最多几篇
+
+EMB_RE = re.compile(
+    r"\b(robot\w*|embodied|manipulat\w+|grasp\w*|locomotion|humanoid\w*|quadruped\w*|legged|dexterous|"
+    r"vision[- ]language[- ]action|VLAs?|visuomotor|imitation learning|teleoperat\w+|sim-to-real|sim2real|"
+    r"world models?|mobile manipulation|diffusion polic\w+|action chunk\w*|bimanual|end[- ]effector|gripper\w*|"
+    r"autonomous driving|navigation)\b", re.IGNORECASE)
+
+TAGS = ["VLA", "manipulation", "dexterous", "humanoid", "locomotion", "navigation", "world model", "diffusion policy",
+        "RL", "imitation learning", "sim2real", "dataset", "benchmark", "3D perception", "LLM agent", "driving",
+        "video generation", "diffusion", "safety", "robot hardware", "HRI", "survey"]
+
+
+_chat = chat
+_append = append_jsonl
+
+
+# ---------------------------------------------------------------- utils
+def _pmap(fn, items, workers=2):
+    with ThreadPoolExecutor(workers) as ex:
+        yield from ex.map(fn, items)
+
+
+# ---------------------------------------------------------------- 1. fetch
+def _rss(cat: str):
+    r = requests.get(f"https://rss.arxiv.org/rss/{cat}", headers=UA, timeout=60)
+    r.raise_for_status()
+    root = ET.fromstring(r.content)
+    ch = root.find("channel")
+    day = parsedate_to_datetime(ch.find("pubDate").text).date().isoformat()
+    dc = "{http://purl.org/dc/elements/1.1/}creator"
+    items = []
+    for it in ch.findall("item"):
+        desc = it.find("description").text or ""
+        m = re.match(r"arXiv:(\S+?)v\d+\s+Announce Type:\s*(\S+)\s*Abstract:\s*(.*)", desc, re.S)
+        if not m:
+            continue
+        aid, kind, abstract = m.groups()
+        items.append(dict(id=aid, kind=kind, title=" ".join(it.find("title").text.split()),
+                          abstract=" ".join(abstract.split()),
+                          authors=[a.strip() for a in (it.find(dc).text or "").split(",") if a.strip()],
+                          cats=[c.text for c in it.findall("category")]))
+    return day, items
+
+
+def _hf(day: str):
+    r = requests.get("https://huggingface.co/api/daily_papers", params={"date": day, "limit": 100}, headers=UA, timeout=60)
+    r.raise_for_status()
+    return r.json()
+
+
+def fetch() -> tuple[str, list[dict]]:
+    """返回 (arXiv 公布日期, 候选列表)。"""
+    found, day = {}, None
+    for cat in CATS:
+        d, items = _rss(cat)
+        day = day or d
+        for it in items:
+            if it["kind"] not in ("new", "cross") or it["id"] in found:
+                continue
+            if cat == "cs.RO" or "cs.RO" in it["cats"] or EMB_RE.search(it["title"] + " " + it["abstract"]):
+                found[it["id"]] = dict(it, src=["arxiv"])
+        time.sleep(3)
+    # HF：当天和前两天的 daily papers（arXiv 周五公布的论文，HF 上常在周四/周五出现）
+    d0 = Date.fromisoformat(day)
+    for k in range(3):
+        for x in _hf((d0 - timedelta(days=k)).isoformat()):
+            p = x["paper"]
+            hf = dict(hf_upvotes=p.get("upvotes", 0), github=p.get("githubRepo"), project=p.get("projectPage"),
+                      hf_org=(x.get("organization") or {}).get("fullname") or (x.get("organization") or {}).get("name"))
+            if p["id"] in found:
+                found[p["id"]].update(hf)
+                found[p["id"]]["src"].append("hf")
+            elif k == 0:  # 只有当天 HF 上的、RSS 没覆盖到的（如 cs.CL）才作为新候选
+                found[p["id"]] = dict(id=p["id"], title=" ".join(p["title"].split()), abstract=" ".join(p["summary"].split()),
+                                      authors=[a["name"] for a in p.get("authors", [])], cats=[], src=["hf"], **hf)
+        time.sleep(1)
+    return day, list(found.values())
+
+
+# ---------------------------------------------------------------- 2. triage
+TRIAGE_PROMPT = """You screen new arXiv papers for a daily digest read by embodied-AI / robot-learning researchers.
+
+Title: {title}
+Abstract: {abstract}
+
+Return JSON:
+- relevance: "core" (robot learning, manipulation, locomotion, navigation, VLA, embodied agents, world models for robots/agents, sim2real, robot datasets or benchmarks, robot hardware),
+  "adjacent" (autonomous driving, 3D/video world models or scene understanding aimed at embodied use, human motion/interaction data usable by robots),
+  "diffusion" (diffusion / flow-matching generative modeling methods without a robotics use), or "off" (anything else).
+- tags: 1-3 tags from {tags} naming what the paper is centrally about (not every topic it touches; "robot hardware" only for papers whose contribution is a physical robot, sensor or mechanism).
+- interest: 1-10, how much a robot-learning researcher would want to read this today. Typical solid paper = 4; incremental or narrow = 2-3;
+  clear new idea with strong results or an important model/dataset release = 7-8; 9-10 only for likely field-defining work. Judge substance, not hype words.
+- reason: at most 20 words explaining the interest score."""
+
+TRIAGE_SCHEMA = {"type": "object", "properties": {
+    "relevance": {"type": "string", "enum": ["core", "adjacent", "diffusion", "off"]},
+    "tags": {"type": "array", "items": {"type": "string", "enum": TAGS}, "maxItems": 4},
+    "interest": {"type": "integer", "minimum": 1, "maximum": 10},
+    "reason": {"type": "string", "maxLength": 200}}, "required": ["relevance", "tags", "interest", "reason"]}
+
+
+def triage(cands: list[dict], url: str, path) -> dict:
+    done = {r["id"]: r for r in read_jsonl(path)}
+    todo = [c for c in cands if c["id"] not in done]
+    print(f"[robodaily] triage {len(todo)} ({len(done)} cached)", flush=True)
+
+    def job(c):
+        try:
+            return c, _chat(url, TRIAGE_PROMPT.format(title=c["title"], abstract=c["abstract"][:2500], tags=", ".join(TAGS)),
+                            TRIAGE_SCHEMA, 300)
+        except Exception as e:  # noqa: BLE001
+            print(f"  triage fail {c['id']}: {str(e)[:100]}", flush=True)
+            return c, None
+
+    for i, (c, r) in enumerate(_pmap(job, todo), 1):
+        if r:
+            r["tags"] = list(dict.fromkeys(r["tags"]))
+            done[c["id"]] = {"id": c["id"], **r}
+            _append(path, done[c["id"]])
+            if i % 20 == 0:
+                print(f"  triage {i}/{len(todo)}", flush=True)
+    return done
+
+
+# ---------------------------------------------------------------- team
+_labs = None
+
+
+def _load_labs():
+    global _labs
+    if _labs is None:
+        y = yaml.safe_load(LABS.read_text())
+        _labs = ([(o["name"], re.compile(o["re"], re.I), o["pts"]) for o in y["orgs"]],
+                 [(p["name"], re.compile(p["aff"], re.I) if p.get("aff") else None) for p in y["pis"]])
+    return _labs
+
+
+def team(authors: list[str], affs: list[str], hf_org: str | None = None) -> tuple[int, list[str]]:
+    orgs, pis = _load_labs()
+    aff_text = " ; ".join(affs + ([hf_org] if hf_org else []))
+    hits, best = [], 0
+    for name, rx, pts in orgs:
+        if rx.search(aff_text):
+            hits.append(name)
+            best = max(best, pts)
+    names = {a.lower() for a in authors}
+    for name, aff in pis:
+        if name.lower() in names and (aff is None or aff.search(aff_text)):
+            hits.append(name)
+            best = max(best, PI_PTS)
+    return min(best, TEAM_CAP), hits
+
+
+# ---------------------------------------------------------------- 3. deep
+REVIEW_PROMPT = """You are an experienced robot-learning reviewer writing a daily digest. Assess this new arXiv paper from its first pages.
+
+Title: {title}
+Authors: {authors}
+
+First-page header (authors and affiliations):
+{front}
+
+Paper text (abstract and introduction):
+{text}
+
+Return JSON:
+- affiliations: the distinct institutions of the authors as short names (e.g. "Stanford University", "NVIDIA"), at most 8, only as printed above.
+- real_robot: true only if the paper reports experiments on physical robots.
+- evidence: at most 30 words: what the experiments cover (tasks, robots, sim vs real, baselines).
+- code: "released" if a code/model/data link is given, "promised" if release is announced without a link, otherwise "none".
+- novelty, significance, evidence_strength: each an object {{"reason": <=25 words, "score": 1-5}}.
+  Calibrate against the whole field: 3 = typical accepted-paper level; 4 = clearly above average; 5 = rare (top ~5%). Use 1-2 freely for weak or incremental work.
+  novelty = how new the core idea is; significance = how much it could change what others build or measure;
+  evidence_strength = breadth and rigor of experiments (real robots, many tasks, strong baselines, ablations) as described in the text.
+- why_en: one sentence (<=25 words) stating the single most useful takeaway: what is new and what it achieves, concrete.
+  Do not use meta phrases ("this paper", "worth reading", "researchers should", "novel", "valuable") - just the takeaway.
+- why_zh: the same takeaway in natural Chinese (<=40 characters). Do not start with "该工作/该论文/本文/提出了" and do not end with "值得…参考/阅读"; do not use "新颖"; keep method names in English."""
+
+S15 = {"type": "object", "properties": {"reason": {"type": "string", "maxLength": 200},
+                                        "score": {"type": "integer", "minimum": 1, "maximum": 5}}, "required": ["reason", "score"]}
+REVIEW_SCHEMA = {"type": "object", "properties": {
+    "affiliations": {"type": "array", "items": {"type": "string", "maxLength": 80}, "maxItems": 8},
+    "real_robot": {"type": "boolean"}, "evidence": {"type": "string", "maxLength": 300},
+    "code": {"type": "string", "enum": ["released", "promised", "none"]},
+    "novelty": S15, "significance": S15, "evidence_strength": S15,
+    "why_zh": {"type": "string", "maxLength": 120}, "why_en": {"type": "string", "maxLength": 240}},
+    "required": ["affiliations", "real_robot", "evidence", "code", "novelty", "significance", "evidence_strength", "why_zh", "why_en"]}
+
+
+def _pdf(aid: str):
+    p = pdf_path(aid)
+    if not p.exists():
+        r = requests.get(f"https://arxiv.org/pdf/{aid}", headers=UA, timeout=120)
+        r.raise_for_status()
+        if not r.content.startswith(b"%PDF"):
+            raise ValueError("not a pdf")
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_bytes(r.content)
+        time.sleep(3)
+    return p
+
+
+def _front(p) -> str:
+    import pymupdf
+    with pymupdf.open(p) as d:
+        t = d[0].get_text()
+    t = " ".join(t.split())
+    m = re.search(r"\b(Abstract|ABSTRACT)\b", t)
+    return t[:m.start()][:2500] if m and m.start() > 50 else t[:1500]
+
+
+def _figure(aid: str, p, title: str, url: str) -> dict:
+    from .figscore import score_figure
+    from .figure import extract_one
+    dst = figure_path(aid)
+    pix, info = extract_one(str(p), loose=True)
+    if pix is None:
+        return {"fig_status": info["status"]}
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    pix.save(str(dst))
+    out = {"fig_status": "ok", "fig_caption": info.get("caption"), "fig_w": info["width"], "fig_h": info["height"]}
+    try:
+        out["fig_score"] = score_figure(dst, title, url)
+    except Exception as e:  # noqa: BLE001
+        print(f"  fig score fail {aid}: {str(e)[:80]}", flush=True)
+    return out
+
+
+def _fix_why(rev: dict, src_text: str, url: str) -> dict:
+    """入选理由里出现原文前几页没有的数字（模型凭记忆或臆造）时，让模型去掉这些数字重写。"""
+    from .tldr import nums as _nums
+    src = _nums(src_text)
+    for _ in range(2):
+        bad = _nums(rev["why_en"] + " " + rev["why_zh"]) - src
+        if not bad:
+            return rev
+        sch = {"type": "object", "properties": {"why_en": {"type": "string", "maxLength": 240},
+                                                "why_zh": {"type": "string", "maxLength": 120}}, "required": ["why_en", "why_zh"]}
+        rev.update(_chat(url, f"Rewrite these two sentences so they keep the same takeaway but do not contain the numbers "
+                              f"{', '.join(sorted(bad))} (they are not supported by the paper text). Keep other content.\n"
+                              f"why_en: {rev['why_en']}\nwhy_zh: {rev['why_zh']}\nReturn JSON {{\"why_en\": ..., \"why_zh\": ...}}.",
+                         sch, 300, 0.0))
+    if _nums(rev["why_en"] + " " + rev["why_zh"]) - src:
+        rev["why_unchecked"] = True
+    return rev
+
+
+def deep(picks: list[dict], url: str, path) -> dict:
+    from . import tldr
+    done = {r["id"]: r for r in read_jsonl(path)}
+    todo = [c for c in picks if c["id"] not in done]
+    print(f"[robodaily] deep {len(todo)} ({len(done)} cached)", flush=True)
+    pdfs = {}
+    for c in todo:  # 先顺序下载（遵守 3 秒间隔），再并行跑模型
+        try:
+            pdfs[c["id"]] = _pdf(c["id"])
+        except Exception as e:  # noqa: BLE001
+            print(f"  pdf fail {c['id']}: {str(e)[:80]}", flush=True)
+
+    def job(c):
+        p = pdfs.get(c["id"])
+        if not p:
+            return c, None
+        t0 = time.time()
+        try:
+            text = tldr.paper_text(p)
+            rev = _chat(url, REVIEW_PROMPT.format(title=c["title"], authors=", ".join(c["authors"][:30]),
+                                                  front=_front(p), text=text), REVIEW_SCHEMA, 1200)
+            rev = _fix_why(rev, text + " " + c["title"] + " " + c["abstract"], url)
+            fig = _figure(c["id"], p, c["title"], url)
+            tl = tldr.summarize(c["title"], fig.get("fig_caption") or "", text, url)
+            return c, {"id": c["id"], **rev, **fig, "tldr": tl, "secs": round(time.time() - t0, 1)}
+        except Exception as e:  # noqa: BLE001
+            print(f"  deep fail {c['id']}: {str(e)[:120]}", flush=True)
+            return c, None
+
+    for i, (c, r) in enumerate(_pmap(job, todo), 1):
+        if r:
+            done[c["id"]] = r
+            _append(path, r)
+            print(f"  deep [{i}/{len(todo)}] {c['id']} {r['secs']}s N{r['novelty']['score']} S{r['significance']['score']} "
+                  f"E{r['evidence_strength']['score']} {c['title'][:60]}", flush=True)
+    return done
+
+
+# ---------------------------------------------------------------- 4. rank
+def heat(up: int) -> float:
+    return round(min(10.0, 10 * math.log2(1 + up) / math.log2(1 + 64)), 1) if up else 0.0
+
+
+def pre_score(c, t) -> float:
+    tm, _ = team(c["authors"], [], c.get("hf_org"))
+    return t["interest"] * 6 + tm + 2 * heat(c.get("hf_upvotes", 0)) + (4 if t["relevance"] == "core" else 0)
+
+
+def final_score(c, t, d) -> dict:
+    q = sum((d[k]["score"] - 1) / 4 * w for k, w in (("novelty", 15), ("significance", 15), ("evidence_strength", 20)))
+    tm, hits = team(c["authors"], d["affiliations"], c.get("hf_org"))
+    has_code = d["code"] == "released" or bool(c.get("github"))
+    parts = {"quality": round(q, 1), "robot": 5.0 if d["real_robot"] else 0.0,
+             "open": 10.0 if has_code else (5.0 if d["code"] == "promised" else 0.0),
+             "team": float(tm), "heat": heat(c.get("hf_upvotes", 0)),
+             "figure": round(d["fig_score"] / 10, 1) if d.get("fig_score") is not None else 5.0}
+    return {"parts": parts, "total": round(sum(parts.values()), 1), "team_hits": hits}
+
+
+# ---------------------------------------------------------------- 5. render
+def _e(s) -> str:
+    return html.escape(str(s or ""), quote=True)
+
+
+def _img(aid: str, outdir) -> str | None:
+    from PIL import Image
+    src = figure_path(aid)
+    if not src.exists():
+        return None
+    (outdir / "img").mkdir(parents=True, exist_ok=True)
+    im = Image.open(src).convert("RGB")
+    im.thumbnail((1400, 1400))
+    im.save(outdir / "img" / f"{aid}.jpg", quality=85)
+    return f"img/{aid}.jpg"
+
+
+def render(day: str, rows: list[dict], more: list[dict], stats: dict) -> None:
+    tpl = (ROOT / "robodaily" / "templates" / "daily.html").read_text()
+    outdir = SITE / day
+    outdir.mkdir(parents=True, exist_ok=True)
+    LAB = {"quality": ("研究质量", "Quality", 50), "robot": ("真机", "Real robot", 5), "open": ("开源", "Open", 10),
+           "team": ("团队", "Team", 15), "heat": ("热度", "Heat", 10), "figure": ("主图", "Figure", 10)}
+    cards = []
+    for i, r in enumerate(rows, 1):
+        c, d, s = r["c"], r["d"], r["s"]
+        tl = d["tldr"]
+        img = _img(c["id"], outdir)
+        bars = "".join(f'<div class=bar title="{_e(LAB[k][1])}"><span class=bl><b lang=zh>{LAB[k][0]}</b><b lang=en>{LAB[k][1]}</b></span>'
+                       f'<i><u style="width:{v / LAB[k][2] * 100:.0f}%"></u></i><span class=bv>{v:g}</span></div>'
+                       for k, v in s["parts"].items())
+        links = [f'<a href="https://arxiv.org/abs/{c["id"]}">arXiv</a>', f'<a href="https://arxiv.org/pdf/{c["id"]}">PDF</a>']
+        if c.get("github"):
+            links.append(f'<a href="{_e(c["github"])}">Code</a>')
+        if c.get("project"):
+            links.append(f'<a href="{_e(c["project"])}">Project</a>')
+        if "hf" in c["src"]:
+            links.append(f'<a href="https://huggingface.co/papers/{c["id"]}">HF ▲{c.get("hf_upvotes", 0)}</a>')
+        affs = d["affiliations"][:5]
+        authors = ", ".join(c["authors"][:6]) + (" et al." if len(c["authors"]) > 6 else "")
+        orgs, _ = _load_labs()
+        hit = lambda a: any(rx.search(a) for _, rx, _ in orgs)  # noqa: E731
+        cards.append(f"""<article class=card id="p{i}">
+<div class=head><div class=rk>{i:02d}</div><div class=ht>
+<h2><a href="https://arxiv.org/abs/{c['id']}">{_e(c['title'])}</a></h2>
+<div class=au>{_e(authors)}</div>
+<div class=af>{' · '.join(f'<span class=hit>{_e(a)}</span>' if hit(a) else _e(a) for a in affs)}</div>
+<div class=tags>{''.join(f'<span>{_e(t)}</span>' for t in r['t']['tags'])}</div>
+</div><div class=tot><b>{s['total']:.0f}</b><small>/100</small></div></div>
+<p class=why><span lang=zh>{_e(d['why_zh'])}</span><span lang=en>{_e(d['why_en'])}</span></p>
+{f'<figure><img loading=lazy src="{img}" alt="Figure 1"></figure>' if img else ''}
+<ol class=tl lang=zh><li><b>问题</b>{_e(tl['problem_zh'])}</li><li><b>方法</b>{_e(tl['idea_zh'])}</li><li><b>结果</b>{_e(tl['result_zh'])}</li></ol>
+<ol class=tl lang=en><li><b>Problem</b>{_e(tl['problem'])}</li><li><b>Idea</b>{_e(tl['idea'])}</li><li><b>Result</b>{_e(tl['result'])}</li></ol>
+<div class=foot><div class=bars>{bars}</div><div class=links>{' '.join(links)}</div></div>
+</article>""")
+    more_html = "".join(f'<li><a href="https://arxiv.org/abs/{m["c"]["id"]}">{_e(m["c"]["title"])}</a> <small>{m["s"]["total"]:.0f}</small></li>'
+                        for m in more)
+    topics = " · ".join(f"{_e(k)} ×{v}" for k, v in stats["topics"])
+    page = (tpl.replace("{{DAY}}", day)
+               .replace("{{DAY_ZH}}", f"{int(day[:4])} 年 {int(day[5:7])} 月 {int(day[8:])} 日")
+               .replace("{{N_ALL}}", str(stats["n_all"])).replace("{{N_REL}}", str(stats["n_rel"]))
+               .replace("{{N_DEEP}}", str(stats["n_deep"])).replace("{{TOPICS}}", topics)
+               .replace("{{CARDS}}", "\n".join(cards)).replace("{{MORE}}", more_html)
+               .replace("{{ARCHIVE}}", _archive(day)))
+    (outdir / "index.html").write_text(page)
+    # 首页 = 最新一期（相对路径改到子目录）
+    latest = max(p.name for p in SITE.iterdir() if p.is_dir() and re.match(r"\d{4}-\d\d-\d\d$", p.name))
+    if latest == day:
+        idx = page.replace('src="img/', f'src="{day}/img/')
+        (SITE / "index.html").write_text(idx)
+    print(f"[robodaily] wrote {outdir / 'index.html'}", flush=True)
+
+
+def _archive(day: str) -> str:
+    days = sorted((p.name for p in SITE.iterdir() if p.is_dir() and re.match(r"\d{4}-\d\d-\d\d$", p.name)), reverse=True)
+    return " ".join(f'<a href="/{d}/"{" class=cur" if d == day else ""}>{d[5:]}</a>' for d in days[:30])
+
+
+# ---------------------------------------------------------------- main
+def run(url: str | None = None) -> None:
+    import fcntl
+    lock = open(DATA / ".run.lock", "w")
+    try:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        raise SystemExit("[robodaily] another run is in progress")
+    url = llm_base(url)
+    if not url:
+        raise SystemExit("[robodaily] 模型服务不在线")
+    day, cands = fetch()
+    wd = DATA / day
+    wd.mkdir(parents=True, exist_ok=True)
+    (wd / "candidates.json").write_text(json.dumps(cands, ensure_ascii=False, indent=0))
+    print(f"[robodaily] {day}: {len(cands)} candidates", flush=True)
+    tri = triage(cands, url, wd / "triage.jsonl")
+    rel = [c for c in cands if c["id"] in tri and (tri[c["id"]]["relevance"] in ("core", "adjacent")
+                                                   or (tri[c["id"]]["relevance"] == "diffusion" and "hf" in c["src"]))]
+    rel.sort(key=lambda c: -pre_score(c, tri[c["id"]]))
+    dp = deep(rel[:DEEP_N], url, wd / "deep.jsonl")
+    build(day, cands, tri, dp, len(rel))
+
+
+def build(day: str, cands: list[dict], tri: dict, dp: dict, n_rel: int) -> None:
+    """排名并生成页面（只用缓存，不调模型）。"""
+    wd = DATA / day
+    byid = {c["id"]: c for c in cands}
+    rel_tags = [t for c in cands if c["id"] in tri for t in tri[c["id"]]["tags"]
+                if tri[c["id"]]["relevance"] in ("core", "adjacent") or (tri[c["id"]]["relevance"] == "diffusion" and "hf" in c["src"])]
+    ranked = []
+    for aid, d in dp.items():
+        if aid in byid and aid in tri:
+            ranked.append({"c": byid[aid], "t": tri[aid], "d": d, "s": final_score(byid[aid], tri[aid], d)})
+    ranked.sort(key=lambda r: -r["s"]["total"])
+    top, more, ndiff = [], [], 0
+    for r in ranked:
+        is_diff = r["t"]["relevance"] == "diffusion"
+        if len(top) < TOP_N and not (is_diff and ndiff >= MAX_DIFFUSION):
+            top.append(r)
+            ndiff += is_diff
+        else:
+            more.append(r)
+    from collections import Counter
+    tc = Counter(rel_tags)
+    stats = {"n_all": len(cands), "n_rel": n_rel, "n_deep": len(dp), "topics": tc.most_common(6)}
+    (wd / "final.json").write_text(json.dumps({"day": day, "stats": stats, "top": top, "more": more[:10]},
+                                              ensure_ascii=False, indent=1))
+    render(day, top, more[:10], stats)
+
+
+def rebuild(day: str | None = None) -> None:
+    day = day or max(p.name for p in DATA.iterdir() if re.match(r"\d{4}-\d\d-\d\d$", p.name))
+    wd = DATA / day
+    cands = json.loads((wd / "candidates.json").read_text())
+    tri = {r["id"]: r for r in read_jsonl(wd / "triage.jsonl")}
+    dp = {r["id"]: r for r in read_jsonl(wd / "deep.jsonl")}
+    n_rel = sum(1 for c in cands if c["id"] in tri and (tri[c["id"]]["relevance"] in ("core", "adjacent")
+                                                       or (tri[c["id"]]["relevance"] == "diffusion" and "hf" in c["src"])))
+    build(day, cands, tri, dp, n_rel)

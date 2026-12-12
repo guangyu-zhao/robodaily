@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RoboDaily · {{DAY}} · 每日具身智能论文精选</title>
+<meta name="description" content="RoboDaily：每天从 arXiv 和 Hugging Face Daily Papers 中精选 10 篇具身智能论文，配 Figure 1 和三句话解读。">
+<meta name="robots" content="noindex, noimageindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f6f4ef;--card:#fff;--ink:#1d1d1f;--ink2:#55565b;--ink3:#8a8b90;--line:#e6e3dc;--acc:#2f5bd3;--acc2:#e8eefc}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Inter","Noto Sans SC",system-ui,sans-serif;text-autospace:normal}
+a{color:inherit}
+body.zh [lang=en],body.en [lang=zh]{display:none!important}
+.wrap{max-width:860px;margin:0 auto;padding:0 20px}
+header{padding:40px 0 18px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.logo{font:800 26px/1 "Inter",sans-serif;letter-spacing:-.5px;text-decoration:none}
+.logo span{color:var(--acc)}
+.tog{display:flex;gap:6px;align-items:center;font-size:14px}
+.tog a{color:var(--ink2);text-decoration:none}
+.tog button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 12px;font:inherit;cursor:pointer}
+h1{font:800 40px/1.15 "Inter","Noto Sans SC",sans-serif;letter-spacing:-.5px;margin:28px 0 8px}
+.sub{color:var(--ink2);margin:0}
+.stats{margin:16px 0 0;padding:12px 16px;background:var(--acc2);border-radius:10px;font-size:14px;color:#24407f}
+.arch{margin:14px 0 0;font-size:13px;color:var(--ink3);display:flex;flex-wrap:wrap;gap:4px 10px}
+.arch a{text-decoration:none;color:var(--ink2)}.arch a.cur{color:var(--acc);font-weight:700}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:26px 28px 20px;margin:22px 0}
+.head{display:flex;gap:16px;align-items:flex-start}
+.rk{font:800 34px/1 "Inter",sans-serif;color:var(--acc);min-width:52px}
+.ht{flex:1;min-width:0}
+h2{font:700 21px/1.3 "Inter","Noto Sans SC",sans-serif;margin:0 0 6px}
+h2 a{text-decoration:none}h2 a:hover{color:var(--acc)}
+.au{font-size:13.5px;color:var(--ink2)}
+.af{font-size:13.5px;color:var(--ink3)}
+.af .hit{color:var(--ink);font-weight:600}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.tags span{font-size:12px;background:#f1efe9;color:var(--ink2);border-radius:999px;padding:2px 9px}
+.tot{text-align:right;min-width:62px}
+.tot b{font:800 32px/1 "Inter",sans-serif}.tot small{display:block;color:var(--ink3);font-size:12px}
+.why{margin:16px 0 0;padding:10px 14px;border-left:3px solid var(--acc);background:#fafaf7;font-weight:500}
+figure{margin:18px 0 0;text-align:center;background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px}
+figure img{max-width:100%;max-height:520px;object-fit:contain;display:block;margin:0 auto}
+.tl{list-style:none;padding:0;margin:16px 0 0}
+.tl li{margin:7px 0;padding-left:52px;position:relative;color:#2b2b2f}
+.tl li b{position:absolute;left:0;top:1px;font-size:12.5px;color:var(--acc);background:var(--acc2);border-radius:6px;padding:1px 7px}
+.tl[lang=en] li{padding-left:74px}
+.foot{display:flex;justify-content:space-between;align-items:flex-end;gap:18px;margin-top:16px;padding-top:14px;border-top:1px dashed var(--line);flex-wrap:wrap}
+.bars{display:grid;grid-template-columns:repeat(3,minmax(150px,1fr));gap:4px 18px;font-size:12px;color:var(--ink2)}
+.bar{display:flex;align-items:center;gap:6px}
+.bl{min-width:56px}.bl b{font-weight:500}
+.bar i{flex:1;height:6px;background:#eeece6;border-radius:3px;overflow:hidden;min-width:50px}
+.bar u{display:block;height:100%;background:var(--acc);border-radius:3px}
+.bv{min-width:28px;text-align:right;font-variant-numeric:tabular-nums}
+.links{display:flex;gap:8px;flex-wrap:wrap}
+.links a{font-size:13px;text-decoration:none;border:1px solid var(--line);border-radius:8px;padding:4px 10px;color:var(--ink2)}
+.links a:hover{border-color:var(--acc);color:var(--acc)}
+section.more{margin:34px 0}
+section.more h3{font-size:17px;margin:0 0 8px}
+section.more ol{padding-left:22px;margin:0;font-size:14.5px}
+section.more li{margin:4px 0}section.more a{text-decoration:none}section.more a:hover{color:var(--acc)}
+section.more small{color:var(--ink3)}
+footer{color:var(--ink3);font-size:13px;padding:24px 0 50px;border-top:1px solid var(--line);margin-top:30px}
+footer p{margin:6px 0}
+@media(max-width:640px){h1{font-size:30px}.card{padding:20px 16px}.rk{font-size:24px;min-width:34px}.bars{grid-template-columns:1fr 1fr}.tot b{font-size:24px}}
+</style>
+</head>
+<body class="zh">
+<div class="wrap">
+<header>
+  <div class="top">
+    <a class="logo" href="/">Robo<span>Daily</span></a>
+    <div class="tog"><a href="https://fig.leanrobo.com/" lang="zh">RoboFig 主图库</a><a href="https://fig.leanrobo.com/" lang="en">RoboFig gallery</a>
+      <button id="lang" type="button">EN</button></div>
+  </div>
+  <h1><span lang="zh">{{DAY_ZH}} · 今日 10 篇</span><span lang="en">Top 10 · {{DAY}}</span></h1>
+  <p class="sub"><span lang="zh">每天从 arXiv 和 Hugging Face Daily Papers 精选具身智能论文：一张主图，三句话，一个透明的分数。</span>
+    <span lang="en">Ten embodied-AI papers a day from arXiv and Hugging Face Daily Papers: one figure, three sentences, a transparent score.</span></p>
+  <div class="stats"><span lang="zh">arXiv 本期公布 {{N_ALL}} 篇候选 → {{N_REL}} 篇与具身相关 → 精读 {{N_DEEP}} 篇 → 精选 10 篇。热门方向：</span><span lang="en">{{N_ALL}} candidates → {{N_REL}} embodied-relevant → {{N_DEEP}} read in depth → top 10. Hot topics: </span>{{TOPICS}}</div>
+  <nav class="arch">{{ARCHIVE}}</nav>
+</header>
+<main>
+{{CARDS}}
+</main>
+<section class="more"><h3><span lang="zh">也值得一看</span><span lang="en">Also worth a look</span></h3><ol>{{MORE}}</ol></section>
+<footer>
+  <p lang="zh">评分（满分 100）：研究质量 50（新意 15 + 重要性 15 + 实验证据 20，由本地大模型读论文前三页给出）· 真机实验 5 · 开源 10 · 团队 ≤15 · HF 社区热度 10 · 主图质量 10。三句话由模型生成并核对数字，仍可能有误，请以原文为准。</p>
+  <p lang="en">Score (out of 100): research quality 50 (novelty 15 + significance 15 + evidence 20, judged by a local LLM from the first three pages) · real-robot experiments 5 · open code 10 · team ≤15 · HF community heat 10 · figure quality 10. Sentences are model-generated with a number check and may contain errors; the paper is the source of truth.</p>
+  <p lang="zh">图片版权归原论文作者所有，仅用于介绍与导读。 · RoboDaily by <a href="https://fig.leanrobo.com/">RoboFig</a></p>
+  <p lang="en">Figures © their original authors, shown for commentary. · RoboDaily by <a href="https://fig.leanrobo.com/">RoboFig</a></p>
+</footer>
+</div>
+<script>
+(function(){var b=document.body,k='rd_lang',l=localStorage.getItem(k)||((navigator.language||'').startsWith('zh')?'zh':'en');
+function set(x){b.className=x;document.getElementById('lang').textContent=x==='zh'?'EN':'中文';document.documentElement.lang=x==='zh'?'zh-CN':'en';localStorage.setItem(k,x)}
+set(l);document.getElementById('lang').onclick=function(){set(b.className==='zh'?'en':'zh')};})();
+</script>
+</body>
+</html>
