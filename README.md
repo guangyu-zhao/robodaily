@@ -54,7 +54,7 @@ ROBODAILY_LLM=http://127.0.0.1:8080 .venv/bin/python -m robodaily run   # one is
 .venv/bin/python -m robodaily render [DATE]                            # re-rank / re-render from cache
 ```
 
-`scripts/daily.sh` is the cron entry (09:30 Beijing time, after arXiv's 20:00 ET announcement).
+`scripts/daily.sh` is the cron entry (10:00 Beijing time, about an hour after arXiv's 20:00 ET announcement).
 
 ## Etiquette and copyright
 

@@ -54,7 +54,7 @@ ROBODAILY_LLM=http://127.0.0.1:8080 .venv/bin/python -m robodaily run   # 跑一
 .venv/bin/python -m robodaily render [DATE]                            # 只用缓存重新排名、生成页面
 ```
 
-`scripts/daily.sh` 是定时任务入口（北京时间 09:30，在 arXiv 美东 20:00 公布之后）。
+`scripts/daily.sh` 是定时任务入口（北京时间 10:00，arXiv 美东 20:00 公布约 1 小时后）。
 
 ## 访问规范与版权
 
