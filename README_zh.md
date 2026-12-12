@@ -1,3 +1,5 @@
+<p align="center"><a href="https://daily.leanrobo.com"><img src="docs/images/banner.jpg" alt="RoboDaily — 每天 10 篇具身智能论文" width="100%"></a></p>
+
 # RoboDaily
 
 **每天 10 篇具身智能论文：一张主图，三句话，一个透明的分数。** → https://daily.leanrobo.com

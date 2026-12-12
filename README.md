@@ -1,3 +1,5 @@
+<p align="center"><a href="https://daily.leanrobo.com"><img src="docs/images/banner.jpg" alt="RoboDaily — Ten embodied-AI papers a day" width="100%"></a></p>
+
 # RoboDaily
 
 **Ten embodied-AI papers a day, each with its Figure 1, three sentences and a transparent score.** → https://daily.leanrobo.com

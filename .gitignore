@@ -4,3 +4,4 @@ site/
 logs/
 __pycache__/
 *.pyc
+promo/

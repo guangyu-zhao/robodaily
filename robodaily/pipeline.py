@@ -17,6 +17,7 @@ import html
 import json
 import math
 import re
+import shutil
 import time
 import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor
@@ -406,6 +407,9 @@ def render(day: str, rows: list[dict], more: list[dict], stats: dict) -> None:
                .replace("{{CARDS}}", "\n".join(cards)).replace("{{MORE}}", more_html)
                .replace("{{ARCHIVE}}", _archive(day)))
     (outdir / "index.html").write_text(page)
+    og = ROOT / "docs" / "images" / "og.jpg"   # 分享卡片图
+    if og.exists():
+        shutil.copyfile(og, SITE / "og.jpg")
     # 首页 = 最新一期（相对路径改到子目录）
     latest = max(p.name for p in SITE.iterdir() if p.is_dir() and re.match(r"\d{4}-\d\d-\d\d$", p.name))
     if latest == day:
