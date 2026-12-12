@@ -29,8 +29,9 @@ header{padding:40px 0 18px}
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .logo{font:800 26px/1 "Inter",sans-serif;letter-spacing:-.5px;text-decoration:none}
 .logo span{color:var(--acc)}
-.tog{display:flex;gap:6px;align-items:center;font-size:14px}
-.tog a{color:var(--ink2);text-decoration:none}
+.tog{display:flex;gap:12px;align-items:center;font-size:14px}
+.tog>a:not(.star){color:var(--ink2);text-decoration:none}.tog>a:not(.star):hover{color:var(--acc)}
+{{STAR_CSS}}
 .tog button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 12px;font:inherit;cursor:pointer}
 h1{font:800 40px/1.15 "Inter","Noto Sans SC",sans-serif;letter-spacing:-.5px;margin:28px 0 8px}
 .sub{color:var(--ink2);margin:0}
@@ -74,7 +75,7 @@ section.more li{margin:4px 0}section.more a{text-decoration:none}section.more a:
 section.more small{color:var(--ink3)}
 footer{color:var(--ink3);font-size:13px;padding:24px 0 50px;border-top:1px solid var(--line);margin-top:30px}
 footer p{margin:6px 0}
-@media(max-width:640px){h1{font-size:30px}.card{padding:20px 16px}.rk{font-size:24px;min-width:34px}.bars{grid-template-columns:1fr 1fr}.tot b{font-size:24px}}
+@media(max-width:640px){.tog .star>span{display:none}h1{font-size:30px}.card{padding:20px 16px}.rk{font-size:24px;min-width:34px}.bars{grid-template-columns:1fr 1fr}.tot b{font-size:24px}}
 </style>
 </head>
 <body class="zh">
@@ -82,8 +83,7 @@ footer p{margin:6px 0}
 <header>
   <div class="top">
     <a class="logo" href="/">Robo<span>Daily</span></a>
-    <div class="tog"><a href="https://fig.leanrobo.com/" lang="zh">RoboFig 主图库</a><a href="https://fig.leanrobo.com/" lang="en">RoboFig gallery</a>
-      <button id="lang" type="button">EN</button></div>
+    <div class="tog"><a href="/about.html"><span lang="zh">关于</span><span lang="en">About</span></a>{{STAR}}<button id="lang" type="button">EN</button></div>
   </div>
   <h1><span lang="zh">{{DAY_ZH}} · 今日 10 篇</span><span lang="en">Top 10 · {{DAY}}</span></h1>
   <p class="sub"><span lang="zh">每天从 arXiv 和 Hugging Face Daily Papers 精选具身智能论文：一张主图，三句话，一个透明的分数。</span>
@@ -96,10 +96,9 @@ footer p{margin:6px 0}
 </main>
 <section class="more"><h3><span lang="zh">也值得一看</span><span lang="en">Also worth a look</span></h3><ol>{{MORE}}</ol></section>
 <footer>
-  <p lang="zh">评分（满分 100）：研究质量 50（新意 15 + 重要性 15 + 实验证据 20，由本地大模型读论文前三页给出）· 真机实验 5 · 开源 10 · 团队 ≤15 · HF 社区热度 10 · 主图质量 10。三句话由模型生成并核对数字，仍可能有误，请以原文为准。</p>
-  <p lang="en">Score (out of 100): research quality 50 (novelty 15 + significance 15 + evidence 20, judged by a local LLM from the first three pages) · real-robot experiments 5 · open code 10 · team ≤15 · HF community heat 10 · figure quality 10. Sentences are model-generated with a number check and may contain errors; the paper is the source of truth.</p>
-  <p lang="zh">图片版权归原论文作者所有，仅用于介绍与导读。 · RoboDaily by <a href="https://fig.leanrobo.com/">RoboFig</a></p>
-  <p lang="en">Figures © their original authors, shown for commentary. · RoboDaily by <a href="https://fig.leanrobo.com/">RoboFig</a></p>
+  <p lang="zh">分数由本地大模型读论文前三页给出，仅作阅读参考，<a href="/about.html">评分方法见"关于"</a>。三句话经过数字核对，仍可能有误，请以原文为准。图片版权归原作者。</p>
+  <p lang="en">Scores come from a local LLM reading the first three pages and are a reading aid only; <a href="/about.html">see About for how they are computed</a>. Sentences are number-checked but may contain errors. Figures © their authors.</p>
+  <p>RoboDaily · <a href="https://github.com/qzhou711/robodaily">GitHub</a> · <span lang="zh">姊妹项目</span><span lang="en">Sister project</span> <a href="https://fig.leanrobo.com/">RoboFig</a></p>
 </footer>
 </div>
 <script>
@@ -107,5 +106,6 @@ footer p{margin:6px 0}
 function set(x){b.className=x;document.getElementById('lang').textContent=x==='zh'?'EN':'中文';document.documentElement.lang=x==='zh'?'zh-CN':'en';localStorage.setItem(k,x)}
 set(l);document.getElementById('lang').onclick=function(){set(b.className==='zh'?'en':'zh')};})();
 </script>
+{{STAR_JS}}
 </body>
 </html>

@@ -42,7 +42,7 @@ render   site/<date>/index.html；site/index.html 是最新一期
 | `robodaily/tldr.py` | 三句话摘要和数字核对 |
 | `robodaily/figure.py` | 从 PDF 抽取 Figure 1（来自 RoboFig） |
 | `robodaily/figscore.py` | 主图设计打分（来自 RoboFig） |
-| `robodaily/templates/daily.html` | 页面模板（中英切换） |
+| `robodaily/templates/daily.html`、`about.html` | 每期页面和"关于"页（中英切换） |
 | `config/labs.yaml` | 团队白名单 |
 | `config/nginx/robodaily.conf` | 静态站点、限流、拦截爬虫和盗链 |
 

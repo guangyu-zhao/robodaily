@@ -359,6 +359,48 @@ def _img(aid: str, outdir) -> str | None:
     return f"img/{aid}.jpg"
 
 
+REPO = "qzhou711/robodaily"
+GH_ICON = ('<svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true" fill="currentColor"><path d="M8 0C3.58 0 0 '
+           '3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94'
+           '-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-'
+           '3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53'
+           '-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07'
+           '-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>')
+# GitHub Star 按钮（与 RoboFig 同款）：网站不能替用户点 Star，按钮直达仓库页并显示 Star 数
+STAR_CSS = (".star{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border:1px solid #d9d9d3;border-radius:8px;"
+            "background:#fff;color:#1c1c1c!important;text-decoration:none!important;font-size:13px;font-weight:600;line-height:20px}"
+            ".star:hover{border-color:#e3b341;background:#fffbea}.star svg{width:15px;height:15px}"
+            ".star b{font-weight:600;padding-left:7px;border-left:1px solid #e3e3de;color:#555}")
+# 静态站没有后端：先显示生成页面时的数字，再由浏览器直接问 GitHub（每个浏览器最多每小时一次）
+STAR_JS = """<script>addEventListener('DOMContentLoaded',()=>{const els=document.querySelectorAll('.star b');if(!els.length)return;
+const show=n=>els.forEach(e=>{e.textContent=n>=1000?(n/1000).toFixed(1)+'k':n;e.hidden=false});
+const c=JSON.parse(localStorage.getItem('rd_stars')||'null');if(c)show(c.n);if(c&&Date.now()-c.t<3600e3)return;
+fetch('https://api.github.com/repos/__REPO__').then(r=>r.ok?r.json():null).then(j=>{if(j&&j.stargazers_count!=null){
+localStorage.setItem('rd_stars',JSON.stringify({t:Date.now(),n:j.stargazers_count}));show(j.stargazers_count)}}).catch(()=>{})})</script>"""
+
+
+def _stars() -> int | None:
+    try:
+        r = requests.get(f"https://api.github.com/repos/{REPO}", headers=UA, timeout=10)
+        return r.json().get("stargazers_count") if r.ok else None
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _star_parts() -> dict:
+    n = _stars()
+    b = f"<b>{n}</b>" if n is not None else "<b hidden></b>"
+    a = f'<a class="star" href="https://github.com/{REPO}" target="_blank" rel="noopener" title="Star on GitHub">{GH_ICON}'
+    return {"{{STAR}}": f"{a}<span>Star</span>{b}</a>", "{{STAR_BIG}}": f"{a}<span>Star on GitHub</span>{b}</a>",
+            "{{STAR_CSS}}": STAR_CSS, "{{STAR_JS}}": STAR_JS.replace("__REPO__", REPO)}
+
+
+def _fill(text: str, parts: dict) -> str:
+    for k, v in parts.items():
+        text = text.replace(k, v)
+    return text
+
+
 def render(day: str, rows: list[dict], more: list[dict], stats: dict) -> None:
     tpl = (ROOT / "robodaily" / "templates" / "daily.html").read_text()
     outdir = SITE / day
@@ -406,7 +448,10 @@ def render(day: str, rows: list[dict], more: list[dict], stats: dict) -> None:
                .replace("{{N_DEEP}}", str(stats["n_deep"])).replace("{{TOPICS}}", topics)
                .replace("{{CARDS}}", "\n".join(cards)).replace("{{MORE}}", more_html)
                .replace("{{ARCHIVE}}", _archive(day)))
+    star = _star_parts()
+    page = _fill(page, star)
     (outdir / "index.html").write_text(page)
+    (SITE / "about.html").write_text(_fill((ROOT / "robodaily" / "templates" / "about.html").read_text(), star))
     og = ROOT / "docs" / "images" / "og.jpg"   # 分享卡片图
     if og.exists():
         shutil.copyfile(og, SITE / "og.jpg")

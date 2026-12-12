@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>关于 RoboDaily · About</title>
+<meta name="robots" content="noindex, noimageindex">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="RoboDaily">
+<meta property="og:title" content="关于 RoboDaily · 每日具身智能论文精选">
+<meta property="og:image" content="https://daily.leanrobo.com/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f6f4ef;--ink:#1d1d1f;--ink2:#55565b;--ink3:#8a8b90;--line:#e6e3dc;--acc:#2f5bd3;--acc2:#e8eefc}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 "Inter","Noto Sans SC",system-ui,sans-serif;text-autospace:normal}
+body.zh [lang=en],body.en [lang=zh]{display:none!important}
+a{color:var(--acc)}
+.wrap{max-width:760px;margin:0 auto;padding:0 20px 60px}
+header{padding:40px 0 10px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.logo{font:800 26px/1 "Inter",sans-serif;letter-spacing:-.5px;text-decoration:none;color:var(--ink)}.logo span{color:var(--acc)}
+.tog{display:flex;gap:10px;align-items:center;font-size:14px}.tog>a:not(.star){color:var(--ink2);text-decoration:none}
+.tog button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 12px;font:inherit;cursor:pointer}
+h1{font:800 34px/1.2 "Inter","Noto Sans SC",sans-serif;margin:30px 0 6px}
+h2{font:700 20px/1.3 "Inter","Noto Sans SC",sans-serif;margin:34px 0 8px}
+.lead{color:var(--ink2);margin:0}
+.oss{display:flex;align-items:center;gap:14px;flex-wrap:wrap;border:1px solid #e8e2c8;border-radius:12px;padding:14px 18px;margin:22px 0 6px;background:linear-gradient(90deg,#fffbea,#fff)}
+.oss p{margin:0;flex:1;min-width:220px}.oss .star{font-size:15px;padding:6px 14px}.oss .star svg{width:18px;height:18px}
+table{border-collapse:collapse;width:100%;background:#fff;border-radius:10px;overflow:hidden;font-size:14.5px;display:block;overflow-x:auto}
+th,td{border-bottom:1px solid var(--line);padding:9px 12px;text-align:left;vertical-align:top}th{background:#f1efe9;font-weight:600;white-space:nowrap}
+td:first-child{white-space:nowrap}td.pt{white-space:nowrap;font-weight:700;color:var(--acc);font-variant-numeric:tabular-nums}
+ul{padding-left:22px}li{margin:4px 0}
+code{background:var(--acc2);padding:0 5px;border-radius:4px;font-size:.92em}
+footer{color:var(--ink3);font-size:13px;margin-top:40px;padding-top:16px;border-top:1px solid var(--line)}
+{{STAR_CSS}}
+@media(max-width:640px){h1{font-size:27px}.tog .star>span{display:none}}
+</style>
+</head>
+<body class="zh">
+<div class="wrap">
+<header><div class="top">
+  <a class="logo" href="/">Robo<span>Daily</span></a>
+  <div class="tog"><a href="/"><span lang="zh">← 今日精选</span><span lang="en">← Today's picks</span></a>{{STAR}}<button id="lang" type="button">EN</button></div>
+</div></header>
+
+<div lang="zh">
+<h1>关于 RoboDaily</h1>
+<p class="lead">每天 10 篇具身智能论文：一张主图，三句话，一个透明的分数。</p>
+<div class="oss"><p><b>代码全部开源</b>（抓取、筛选、评分、建站）。觉得有用的话，欢迎去 GitHub 点个 Star，这是对我们最大的支持；也欢迎提 Issue 推荐论文、指出评分不合理的地方。</p>{{STAR_BIG}}</div>
+
+<h2>这是什么</h2>
+<p>arXiv 上每天有一百多篇机器人和具身智能的新论文，没人读得完。RoboDaily 每天上午 10 点（北京时间）让本地大模型先读一遍：从 arXiv 当天公布的论文和 Hugging Face Daily Papers 里挑出 10 篇，每篇给出 Figure 1、"问题 / 方法 / 结果"三句话和一句入选理由。它的目标是帮你决定今天先读哪几篇，不是替你读。</p>
+
+<h2>论文从哪里来</h2>
+<ul>
+<li><b>arXiv</b>：cs.RO 当天全部新论文和交叉投递，以及 cs.CV / cs.LG / cs.AI 中标题或摘要命中具身关键词（robot、manipulation、VLA、world model、humanoid 等）的论文。不含旧论文的版本更新。</li>
+<li><b>Hugging Face Daily Papers</b>：当天社区推荐的论文，以及它们的点赞数。</li>
+</ul>
+<p>每期大约 170 篇候选。模型先只看标题和摘要，判断是否与具身智能相关并给出初筛分；初筛前 36 篇再下载 PDF，读前三页做精读和打分。</p>
+
+<h2>怎么打分（满分 100）</h2>
+<table>
+<tr><th>项目</th><th>分值</th><th>怎么算</th></tr>
+<tr><td>研究质量</td><td class="pt">50</td><td>模型读论文前三页，分别给新意（15）、重要性（15）、实验证据（20）打 1–5 分。要求按整个领域校准：3 分是一般录用论文的水平，5 分只给大约前 5% 的工作。</td></tr>
+<tr><td>真机实验</td><td class="pt">5</td><td>论文报告了实体机器人上的实验。</td></tr>
+<tr><td>开源</td><td class="pt">10</td><td>给出代码、模型或数据链接得 10 分；只宣布将要开源得 5 分。</td></tr>
+<tr><td>团队</td><td class="pt">≤15</td><td>作者单位或 PI 命中<a href="https://github.com/qzhou711/robodaily/blob/main/config/labs.yaml">团队名单</a>时加分。设了上限，不会单独决定排名。名单是公开的，欢迎提 Issue 增删。</td></tr>
+<tr><td>社区热度</td><td class="pt">10</td><td>Hugging Face Daily Papers 的点赞数，按对数换算：64 票及以上得满分。</td></tr>
+<tr><td>主图</td><td class="pt">10</td><td>视觉模型给 Figure 1 的设计质量打分（画面内容、吸引力、完成度、层次、清晰度）。没抽到主图的按 5 分计。</td></tr>
+</table>
+<ul>
+<li>与机器人无关的纯生成模型论文（diffusion / flow），在前 10 名里最多占 2 篇。</li>
+<li>三句话和入选理由里的数字都会和论文原文核对：出现原文前几页没有的数字，就让模型去掉后重写。</li>
+<li>页面只公开入选论文的分数，不公开低分论文。</li>
+</ul>
+
+<h2>局限</h2>
+<ul>
+<li>分数是本地大模型（Qwen4-35B-A3B，在一张 RTX 3090 上运行）读前三页给出的，它不是审稿意见，也会看走眼。模型的打分偏集中在 3–4 分，所以开源、团队、热度这些项对排名影响不小。</li>
+<li>只读前三页，所以附录里的实验、后面章节的细节都看不到。</li>
+<li>三句话由模型生成，虽然核对过数字，仍可能有误，请以原文为准。</li>
+</ul>
+
+<h2>版权与移除</h2>
+<p>所有图片版权归原论文作者所有，仅用于介绍和导读，并附原文链接。本站不进入搜索引擎索引，也禁止其他网站直接引用图片。如果您是作者，希望移除或更正，请在 <a href="https://github.com/qzhou711/robodaily/issues">GitHub Issues</a> 提交，注明论文标题。</p>
+<p>抓取遵守各数据源的访问规范：arXiv 请求间隔 3 秒，只下载打分需要的约 36 篇 PDF，且不对外分发；Hugging Face 只使用公开接口。</p>
+<p>姊妹项目：<a href="https://fig.leanrobo.com/">RoboFig</a>，收录 4000 多张机器人论文主图的图库。</p>
+</div>
+
+<div lang="en">
+<h1>About RoboDaily</h1>
+<p class="lead">Ten embodied-AI papers a day: one figure, three sentences, a transparent score.</p>
+<div class="oss"><p><b>Fully open source</b> (fetching, screening, scoring, website). If you find it useful, please star it on GitHub, it helps a lot. Issues that suggest papers or point out odd scores are welcome.</p>{{STAR_BIG}}</div>
+
+<h2>What it is</h2>
+<p>More than a hundred new robotics and embodied-AI papers appear on arXiv every day, far more than anyone can read. Every morning at 10:00 Beijing time, RoboDaily has a local LLM read them first and picks ten from the day's arXiv announcement and Hugging Face Daily Papers. Each pick comes with its Figure 1, three sentences (problem / idea / result) and a one-line reason. It helps you decide what to read first; it does not read for you.</p>
+
+<h2>Where the papers come from</h2>
+<ul>
+<li><b>arXiv</b>: every new paper and cross-list in cs.RO that day, plus cs.CV / cs.LG / cs.AI papers whose title or abstract matches embodied keywords (robot, manipulation, VLA, world model, humanoid…). Revisions of older papers are skipped.</li>
+<li><b>Hugging Face Daily Papers</b>: the day's community picks and their upvotes.</li>
+</ul>
+<p>An issue starts from about 170 candidates. The model first screens title and abstract for relevance and interest; the top 36 are then downloaded and their first three pages read in depth.</p>
+
+<h2>How papers are scored (out of 100)</h2>
+<table>
+<tr><th>Part</th><th>Points</th><th>How</th></tr>
+<tr><td>Research quality</td><td class="pt">50</td><td>The model reads the first three pages and rates novelty (15), significance (15) and evidence (20) from 1 to 5, calibrated against the whole field: 3 is a typical accepted paper, 5 is reserved for roughly the top 5%.</td></tr>
+<tr><td>Real-robot experiments</td><td class="pt">5</td><td>The paper reports experiments on physical robots.</td></tr>
+<tr><td>Open</td><td class="pt">10</td><td>10 for a code, model or data link; 5 if a release is only announced.</td></tr>
+<tr><td>Team</td><td class="pt">≤15</td><td>Points when an affiliation or PI matches the <a href="https://github.com/qzhou711/robodaily/blob/main/config/labs.yaml">team list</a>. Capped so it never decides a ranking alone. The list is public; issues to add or remove entries are welcome.</td></tr>
+<tr><td>Community heat</td><td class="pt">10</td><td>Hugging Face Daily Papers upvotes on a log scale; 64 or more earns full points.</td></tr>
+<tr><td>Figure</td><td class="pt">10</td><td>A vision model rates the design of Figure 1 (substance, appeal, craft, hierarchy, clarity). Papers without an extracted figure get 5.</td></tr>
+</table>
+<ul>
+<li>Pure generative-model papers (diffusion / flow, no robotics) can take at most 2 of the 10 slots.</li>
+<li>Numbers in the three sentences and the reason are checked against the paper text; a sentence with a number the first pages do not contain is rewritten without it.</li>
+<li>Only the scores of selected papers are published; low scores are never shown.</li>
+</ul>
+
+<h2>Limitations</h2>
+<ul>
+<li>Scores come from a local LLM (Qwen4-35B-A3B on one RTX 3090) reading the first three pages. They are not a peer review and the model can be wrong. Its ratings cluster around 3–4, so openness, team and heat move the ranking noticeably.</li>
+<li>Only the first three pages are read, so appendix experiments and later sections are not seen.</li>
+<li>The sentences are model-generated; numbers are checked but errors are possible. The paper is the source of truth.</li>
+</ul>
+
+<h2>Copyright &amp; removal</h2>
+<p>All figures belong to the papers' authors and are shown for commentary with links to the source. The site is not indexed by search engines and blocks hotlinking. Authors who want a figure removed or corrected can open an issue on <a href="https://github.com/qzhou711/robodaily/issues">GitHub Issues</a> with the paper title.</p>
+<p>Fetching follows each source's rules: arXiv requests are spaced 3 s apart, only the ~36 PDFs needed for scoring are downloaded and never redistributed; Hugging Face is used through its public endpoint only.</p>
+<p>Sister project: <a href="https://fig.leanrobo.com/">RoboFig</a>, a gallery of 4,000+ robotics paper teaser figures.</p>
+</div>
+
+<footer>RoboDaily · <a href="https://github.com/qzhou711/robodaily">GitHub</a> · <a href="https://fig.leanrobo.com/">RoboFig</a></footer>
+</div>
+<script>
+(function(){var b=document.body,k='rd_lang',l=localStorage.getItem(k)||((navigator.language||'').startsWith('zh')?'zh':'en');
+function set(x){b.className=x;document.getElementById('lang').textContent=x==='zh'?'EN':'中文';document.documentElement.lang=x==='zh'?'zh-CN':'en';localStorage.setItem(k,x)}
+set(l);document.getElementById('lang').onclick=function(){set(b.className==='zh'?'en':'zh')};})();
+</script>
+{{STAR_JS}}
+</body>
+</html>
