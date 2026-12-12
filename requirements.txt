@@ -2,3 +2,4 @@ requests==2.34.2
 PyYAML==6.0.4
 pymupdf==2.2
 pillow==13.0.0
+maxminddb==3.3.0

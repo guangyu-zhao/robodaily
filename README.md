@@ -43,6 +43,7 @@ Every stage caches to `data/<date>/`, so a run can be interrupted and resumed.
 | `robodaily/figure.py` | Figure 1 extraction from PDF (from RoboFig) |
 | `robodaily/figscore.py` | figure design score (from RoboFig) |
 | `robodaily/templates/daily.html`, `about.html` | daily page and About page (zh / en toggle) |
+| `robodaily/stats.py` | visitor stats: parses the Nginx log hourly into `data/stats.db` and builds the password-protected `/admin/` page (same method as RoboFig) |
 | `config/labs.yaml` | team whitelist |
 | `config/nginx/robodaily.conf` | static site, rate limits, bot and hotlink blocking |
 
