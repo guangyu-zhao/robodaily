@@ -12,7 +12,7 @@ Every morning RoboDaily reads the new arXiv announcement (all of cs.RO, plus cs.
 
 | Part | Points | How |
 |---|---|---|
-| Research quality | 50 | LLM reads the first 3 pages: novelty 15 + significance 15 + evidence 20 (each 1–5, calibrated so 3 = typical) |
+| Research quality | 50 | half from a rubric (LLM reads the first 3 pages: novelty, significance, evidence, each 1–5, 3 = typical), half from head-to-head comparisons within the issue (see below) |
 | Real-robot experiments | 5 | reported physical-robot experiments |
 | Open | 10 | code / model / data link (10), or release announced (5) |
 | Team | ≤15 | institutions and PIs in [`config/labs.yaml`](config/labs.yaml), capped so it never decides alone |
@@ -20,6 +20,12 @@ Every morning RoboDaily reads the new arXiv announcement (all of cs.RO, plus cs.
 | Figure | 10 | design quality of Figure 1, rated by a vision model |
 
 Pure generative-model papers (diffusion / flow, no robotics) can take at most 2 of the 10 slots.
+
+**Head-to-head.** Rubric scores from an LLM cluster around 3–4, so they separate papers poorly. Each paper read in depth also meets 12 random opponents from the same issue; the model is asked which of the two is more worth reading, every pair in both orders, and a disagreement counts as a tie (on the first issue 91% of pairs agreed across orders and A won exactly half the time, so position bias cancels). A Bradley–Terry fit turns the votes into a within-issue percentile worth 0–25 points.
+
+**Weekly issue.** Every Saturday the top 10 of each daily issue of the week meet again (14 opponents each) and the same formula picks the ten of the week: `site/weekly/<YYYY-Www>/`.
+
+**Related papers and search.** Titles and abstracts of every paper that made an issue are embedded with `BAAI/bge-small-en-v1.5` (fastembed / ONNX, runs on the server CPU, ~14 ms a paper). Each card lists up to three related papers from past issues, and `search.html` does keyword search over the archive with precomputed "similar papers". Both are static files; nothing runs at request time.
 
 Numbers in the generated sentences are checked against the paper text; a sentence with a number the paper does not contain is rewritten.
 
@@ -30,8 +36,10 @@ fetch    arXiv RSS (new + cross-list) + HF daily papers (last 3 days, for upvote
 triage   title + abstract → relevance (core / adjacent / diffusion / off), tags, interest 1–10
 deep     top 36: download PDF → affiliations, evidence, code, 3 scores, why-read line;
          problem / idea / result in EN + ZH; Figure 1 extraction + figure score
+compare  pairwise comparisons (both orders) → Bradley–Terry percentile
 rank     total score, top 10 + 10 "also worth a look"
-render   site/<date>/index.html, site/index.html = latest
+render   site/<date>/index.html, site/index.html = latest, search.json
+weekly   on days without a new issue: last week's top 10s, compared again → site/weekly/<week>/
 ```
 
 Every stage caches to `data/<date>/`, so a run can be interrupted and resumed.
@@ -39,6 +47,9 @@ Every stage caches to `data/<date>/`, so a run can be interrupted and resumed.
 | Module | Role |
 |---|---|
 | `robodaily/pipeline.py` | fetch, triage, deep read, ranking, rendering |
+| `robodaily/rank.py` | pairwise comparisons and Bradley–Terry fit |
+| `robodaily/weekly.py` | weekly issue |
+| `robodaily/similar.py` | embeddings, related papers, search index |
 | `robodaily/tldr.py` | three-sentence summary with the number check |
 | `robodaily/figure.py` | Figure 1 extraction from PDF (from RoboFig) |
 | `robodaily/figscore.py` | figure design score (from RoboFig) |
@@ -55,6 +66,9 @@ Needs an OpenAI-compatible model server that supports `response_format` JSON sch
 python -m venv .venv && .venv/bin/pip install -r requirements.txt
 ROBODAILY_LLM=http://127.0.0.1:8080 .venv/bin/python -m robodaily run   # one issue, ~15 min on a 3090
 .venv/bin/python -m robodaily render [DATE]                            # re-rank / re-render from cache
+.venv/bin/python -m robodaily compare DATE                              # add head-to-head votes to an existing issue
+.venv/bin/python -m robodaily backfill START END                       # past issues from the arXiv API (3 s between requests)
+.venv/bin/python -m robodaily weekly [2026-W50]                        # weekly issue
 ```
 
 `scripts/daily.sh` is the cron entry (10:00 Beijing time, about an hour after arXiv's 20:00 ET announcement).

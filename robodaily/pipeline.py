@@ -332,15 +332,19 @@ def pre_score(c, t) -> float:
     return t["interest"] * 6 + tm + 2 * heat(c.get("hf_upvotes", 0)) + (4 if t["relevance"] == "core" else 0)
 
 
-def final_score(c, t, d) -> dict:
+def final_score(c, t, d, pct: float | None = None) -> dict:
+    """pct = 该论文在同期两两比较里的百分位（0–1）。有它时，研究质量 = 一半来自 1–5 分评审、一半来自两两比较。"""
     q = sum((d[k]["score"] - 1) / 4 * w for k, w in (("novelty", 15), ("significance", 15), ("evidence_strength", 20)))
+    if pct is not None:
+        q = q / 2 + 25 * pct
     tm, hits = team(c["authors"], d["affiliations"], c.get("hf_org"))
     has_code = d["code"] == "released" or bool(c.get("github"))
     parts = {"quality": round(q, 1), "robot": 5.0 if d["real_robot"] else 0.0,
              "open": 10.0 if has_code else (5.0 if d["code"] == "promised" else 0.0),
              "team": float(tm), "heat": heat(c.get("hf_upvotes", 0)),
              "figure": round(d["fig_score"] / 10, 1) if d.get("fig_score") is not None else 5.0}
-    return {"parts": parts, "total": round(sum(parts.values()), 1), "team_hits": hits}
+    return {"parts": parts, "total": round(sum(parts.values()), 1), "team_hits": hits,
+            **({"pct": round(pct, 3)} if pct is not None else {})}
 
 
 # ---------------------------------------------------------------- 5. render
@@ -402,12 +406,16 @@ def _fill(text: str, parts: dict) -> str:
     return text
 
 
-def render(day: str, rows: list[dict], more: list[dict], stats: dict) -> None:
+def render(day: str, rows: list[dict], more: list[dict], stats: dict, week: str | None = None) -> None:
+    """day = 期号日期；week（如 2026-W50）不为空时生成周刊 site/weekly/<week>/。"""
     tpl = (ROOT / "robodaily" / "templates" / "daily.html").read_text()
-    outdir = SITE / day
+    key = f"weekly/{week}" if week else day
+    outdir = SITE / key
     outdir.mkdir(parents=True, exist_ok=True)
     LAB = {"quality": ("研究质量", "Quality", 50), "robot": ("真机", "Real robot", 5), "open": ("开源", "Open", 10),
            "team": ("团队", "Team", 15), "heat": ("热度", "Heat", 10), "figure": ("主图", "Figure", 10)}
+    from .similar import related
+    rel = related([r["c"]["id"] for r in rows], day if not week else "")
     cards = []
     for i, r in enumerate(rows, 1):
         c, d, s = r["c"], r["d"], r["s"]
@@ -439,34 +447,66 @@ def render(day: str, rows: list[dict], more: list[dict], stats: dict) -> None:
 <ol class=tl lang=zh><li><b>问题</b>{_e(tl['problem_zh'])}</li><li><b>方法</b>{_e(tl['idea_zh'])}</li><li><b>结果</b>{_e(tl['result_zh'])}</li></ol>
 <ol class=tl lang=en><li><b>Problem</b>{_e(tl['problem'])}</li><li><b>Idea</b>{_e(tl['idea'])}</li><li><b>Result</b>{_e(tl['result'])}</li></ol>
 <div class=foot><div class=bars>{bars}</div><div class=links>{' '.join(links)}</div></div>
-</article>""")
+{_rel_html(rel.get(c["id"]))}</article>""")
     more_html = "".join(f'<li><a href="https://arxiv.org/abs/{m["c"]["id"]}">{_e(m["c"]["title"])}</a> <small>{m["s"]["total"]:.0f}</small></li>'
                         for m in more)
     topics = " · ".join(f"{_e(k)} ×{v}" for k, v in stats["topics"])
-    page = (tpl.replace("{{DAY}}", day)
-               .replace("{{DAY_ZH}}", f"{int(day[:4])} 年 {int(day[5:7])} 月 {int(day[8:])} 日")
-               .replace("{{N_ALL}}", str(stats["n_all"])).replace("{{N_REL}}", str(stats["n_rel"]))
-               .replace("{{N_DEEP}}", str(stats["n_deep"])).replace("{{TOPICS}}", topics)
+    if week:
+        y, w = week.split("-W")
+        h1z, h1e = f"{y} 年第 {int(w)} 周 · 本周 10 篇", f"Top 10 of the week · {week}"
+        title = f"RoboDaily · {week} · 每周具身智能论文精选"
+        sz = (f"本周 {stats['n_days']} 期日报共 {stats['n_all']} 篇入选论文，重新两两比较后选出 10 篇"
+              f"（{stats['range']}）。热门方向：")
+        se = f"{stats['n_all']} papers from {stats['n_days']} daily issues ({stats['range']}), re-ranked head to head. Hot topics: "
+    else:
+        h1z, h1e = f"{int(day[:4])} 年 {int(day[5:7])} 月 {int(day[8:])} 日 · 今日 10 篇", f"Top 10 · {day}"
+        title = f"RoboDaily · {day} · 每日具身智能论文精选"
+        sz = f"arXiv 本期公布 {stats['n_all']} 篇候选 → {stats['n_rel']} 篇与具身相关 → 精读 {stats['n_deep']} 篇 → 精选 10 篇。热门方向："
+        se = f"{stats['n_all']} candidates → {stats['n_rel']} embodied-relevant → {stats['n_deep']} read in depth → top 10. Hot topics: "
+    page = (tpl.replace("{{TITLE}}", title).replace("{{PATH}}", key).replace("{{DAY}}", day)
+               .replace("{{H1_ZH}}", h1z).replace("{{H1_EN}}", h1e)
+               .replace("{{STATS_ZH}}", sz).replace("{{STATS_EN}}", se).replace("{{TOPICS}}", topics)
                .replace("{{CARDS}}", "\n".join(cards)).replace("{{MORE}}", more_html)
-               .replace("{{ARCHIVE}}", _archive(day)))
+               .replace("{{ARCHIVE}}", _archive(key)))
     star = _star_parts()
     page = _fill(page, star)
     (outdir / "index.html").write_text(page)
     (SITE / "about.html").write_text(_fill((ROOT / "robodaily" / "templates" / "about.html").read_text(), star))
+    (SITE / "search.html").write_text(_fill((ROOT / "robodaily" / "templates" / "search.html").read_text(), star))
+    if not week:
+        try:
+            from .similar import write_search
+            write_search()
+        except Exception as e:  # noqa: BLE001
+            print(f"[similar] search index skipped: {str(e)[:100]}", flush=True)
     og = ROOT / "docs" / "images" / "og.jpg"   # 分享卡片图
     if og.exists():
         shutil.copyfile(og, SITE / "og.jpg")
     # 首页 = 最新一期（相对路径改到子目录）
     latest = max(p.name for p in SITE.iterdir() if p.is_dir() and re.match(r"\d{4}-\d\d-\d\d$", p.name))
-    if latest == day:
+    if latest == day and not week:
         idx = page.replace('src="img/', f'src="{day}/img/')
         (SITE / "index.html").write_text(idx)
     print(f"[robodaily] wrote {outdir / 'index.html'}", flush=True)
 
 
-def _archive(day: str) -> str:
+def _rel_html(items) -> str:
+    if not items:
+        return ""
+    li = "".join(f'<li><a href="{_e(x["url"])}">{_e(x["title"])}</a> <small>{x["day"][5:]}</small></li>' for x in items)
+    return f'<div class=rel><b lang=zh>往期相关</b><b lang=en>Related from past issues</b><ul>{li}</ul></div>'
+
+
+def _archive(key: str) -> str:
     days = sorted((p.name for p in SITE.iterdir() if p.is_dir() and re.match(r"\d{4}-\d\d-\d\d$", p.name)), reverse=True)
-    return " ".join(f'<a href="/{d}/"{" class=cur" if d == day else ""}>{d[5:]}</a>' for d in days[:30])
+    wk = SITE / "weekly"
+    weeks = sorted((p.name for p in wk.iterdir() if p.is_dir()), reverse=True) if wk.exists() else []
+    cur = lambda k: " class=cur" if k == key else ""  # noqa: E731
+    out = ""
+    if weeks:
+        out += ('<span lang="zh">周刊</span><span lang="en">Weekly</span> '
+                + " ".join(f'<a href="/weekly/{w}/"{cur("weekly/" + w)}>{w[5:]}</a>' for w in weeks[:8]) + " <span>·</span> ")
+    return out + " ".join(f'<a href="/{d}/"{cur(d)}>{d[5:]}</a>' for d in days[:30])
 
 
 # ---------------------------------------------------------------- main
@@ -475,22 +515,37 @@ def run(url: str | None = None) -> None:
     lock = open(DATA / ".run.lock", "w")
     try:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-    except BlockingIOError:
-        raise SystemExit("[robodaily] another run is in progress")
+    except BlockingIOError:      # 回补正在跑：等它做完当前这一期（回补每期之间会释放锁）
+        print("[robodaily] waiting for a backfill run to release the lock", flush=True)
+        fcntl.flock(lock, fcntl.LOCK_EX)
     url = llm_base(url)
     if not url:
         raise SystemExit("[robodaily] 模型服务不在线")
     day, cands = fetch()
-    # 周末/假期 arXiv 不公布新论文，RSS 仍返回上一批（日期却会变）：去掉往期出现过的论文，太少就不出刊
+    if not process(day, cands, url):
+        # 周六早上（北京时间）没有新的一期：顺便出上一周的周刊
+        from . import weekly
+        weekly.maybe_run(url)
+
+
+def _seen_before(day: str) -> set:
+    """往期（日期早于 day）已经出现过的论文。"""
     seen = set()
     for p in DATA.iterdir():
-        if re.match(r"\d{4}-\d\d-\d\d$", p.name) and p.name != day and (p / "candidates.json").exists():
+        if re.match(r"\d{4}-\d\d-\d\d$", p.name) and p.name < day and (p / "candidates.json").exists():
             seen |= {c["id"] for c in json.loads((p / "candidates.json").read_text())}
+    return seen
+
+
+def process(day: str, cands: list[dict], url: str) -> bool:
+    """一期的完整流程：去重 → 初筛 → 精读 → 两两比较 → 生成页面。没有足够新论文时返回 False。"""
+    # 周末/假期 arXiv 不公布新论文，RSS 仍返回上一批（日期却会变）：去掉往期出现过的论文，太少就不出刊
+    seen = _seen_before(day)
     n0 = len(cands)
     cands = [c for c in cands if c["id"] not in seen]
     if len(cands) < MIN_NEW:
         print(f"[robodaily] {day}: {len(cands)} new of {n0} candidates (< {MIN_NEW}), no issue today", flush=True)
-        return
+        return False
     wd = DATA / day
     wd.mkdir(parents=True, exist_ok=True)
     (wd / "candidates.json").write_text(json.dumps(cands, ensure_ascii=False, indent=0))
@@ -500,7 +555,25 @@ def run(url: str | None = None) -> None:
                                                    or (tri[c["id"]]["relevance"] == "diffusion" and "hf" in c["src"]))]
     rel.sort(key=lambda c: -pre_score(c, tri[c["id"]]))
     dp = deep(rel[:DEEP_N], url, wd / "deep.jsonl")
+    compare_day(day, cands, dp, url)
     build(day, cands, tri, dp, len(rel))
+    return True
+
+
+def compare_day(day: str, cands: list[dict], dp: dict, url: str) -> None:
+    """同期精读过的论文两两比较（结果缓存在 data/<day>/pairs.jsonl）。"""
+    from .rank import compare_all
+    byid = {c["id"]: c for c in cands}
+    items = {aid: (byid[aid], d) for aid, d in dp.items() if aid in byid}
+    compare_all(items, day, DATA / day / "pairs.jsonl", url)
+
+
+def day_pct(day: str, ids: list[str]) -> dict:
+    from .rank import bradley_terry, percentiles
+    votes = read_jsonl(DATA / day / "pairs.jsonl")
+    if not votes:
+        return {}
+    return percentiles(bradley_terry(ids, votes))
 
 
 def build(day: str, cands: list[dict], tri: dict, dp: dict, n_rel: int) -> None:
@@ -510,9 +583,10 @@ def build(day: str, cands: list[dict], tri: dict, dp: dict, n_rel: int) -> None:
     rel_tags = [t for c in cands if c["id"] in tri for t in tri[c["id"]]["tags"]
                 if tri[c["id"]]["relevance"] in ("core", "adjacent") or (tri[c["id"]]["relevance"] == "diffusion" and "hf" in c["src"])]
     ranked = []
+    pct = day_pct(day, [a for a in dp if a in byid and a in tri])
     for aid, d in dp.items():
         if aid in byid and aid in tri:
-            ranked.append({"c": byid[aid], "t": tri[aid], "d": d, "s": final_score(byid[aid], tri[aid], d)})
+            ranked.append({"c": byid[aid], "t": tri[aid], "d": d, "s": final_score(byid[aid], tri[aid], d, pct.get(aid))})
     ranked.sort(key=lambda r: -r["s"]["total"])
     top, more, ndiff = [], [], 0
     for r in ranked:
@@ -539,3 +613,116 @@ def rebuild(day: str | None = None) -> None:
     n_rel = sum(1 for c in cands if c["id"] in tri and (tri[c["id"]]["relevance"] in ("core", "adjacent")
                                                        or (tri[c["id"]]["relevance"] == "diffusion" and "hf" in c["src"])))
     build(day, cands, tri, dp, n_rel)
+
+
+def compare_existing(day: str, url: str | None = None) -> None:
+    url = llm_base(url)
+    if not url:
+        raise SystemExit("[robodaily] 模型服务不在线")
+    wd = DATA / day
+    cands = json.loads((wd / "candidates.json").read_text())
+    dp = {r["id"]: r for r in read_jsonl(wd / "deep.jsonl")}
+    compare_day(day, cands, dp, url)
+    rebuild(day)
+
+
+# ---------------------------------------------------------------- backfill
+ARXIV_API = "http://export.arxiv.org/api/query"
+
+
+def _prev_weekday(d: Date) -> Date:
+    d -= timedelta(days=1)
+    while d.weekday() >= 5:
+        d -= timedelta(days=1)
+    return d
+
+
+def window(day: str) -> tuple[str, str]:
+    """某个公布日（周一到周五）对应的提交时间窗口（UTC，arXiv 截稿是美东 14:00）。
+    例：周四公布的是 周二 14:00 – 周三 14:00 提交的；周一公布的是 上周四 14:00 – 周五 14:00 提交的。
+    冬令时美东 = UTC-5（夏令时 UTC-4）；节假日不单独处理，回补的期号是近似的。"""
+    d = Date.fromisoformat(day)
+    end = _prev_weekday(d)
+    start = _prev_weekday(end)
+    off = 18 if 3 < end.month < 11 or (end.month == 11 and end.day < 2) or (end.month == 3 and end.day >= 9) else 19
+    return f"{start:%Y%m%d}{off:02d}00", f"{end:%Y%m%d}{off:02d}00"
+
+
+def _api_list(cat: str, t0: str, t1: str) -> list[dict]:
+    ns = {"a": "http://www.w3.org/2005/Atom", "x": "http://arxiv.org/schemas/atom"}
+    out, start = [], 0
+    while True:
+        r = requests.get(ARXIV_API, params={"search_query": f"cat:{cat} AND submittedDate:[{t0} TO {t1}]",
+                                            "start": start, "max_results": 1000, "sortBy": "submittedDate",
+                                            "sortOrder": "ascending"}, headers=UA, timeout=120)
+        r.raise_for_status()
+        time.sleep(3)
+        root = ET.fromstring(r.content)
+        ents = root.findall("a:entry", ns)
+        for e in ents:
+            aid = re.sub(r"v\d+$", "", e.find("a:id", ns).text.rsplit("/abs/", 1)[-1])
+            prim = e.find("x:primary_category", ns).get("term")
+            out.append(dict(id=aid, kind="new" if prim == cat else "cross",
+                            title=" ".join(e.find("a:title", ns).text.split()),
+                            abstract=" ".join(e.find("a:summary", ns).text.split()),
+                            authors=[a.find("a:name", ns).text for a in e.findall("a:author", ns)],
+                            cats=[c.get("term") for c in e.findall("a:category", ns)], primary=prim))
+        total = int(root.find("{http://a9.com/-/spec/opensearch/1.1/}totalResults").text or 0)
+        start += len(ents)
+        if not ents or start >= total:
+            return out
+
+
+def fetch_hist(day: str) -> list[dict]:
+    """回补用：按提交时间窗口从 arXiv API 取某个公布日的论文（筛选规则与 fetch() 相同），再并上当天的 HF daily papers。"""
+    t0, t1 = window(day)
+    found = {}
+    for cat in CATS:
+        for it in _api_list(cat, t0, t1):
+            if it["id"] in found:
+                continue
+            if cat == "cs.RO" or "cs.RO" in it["cats"] or EMB_RE.search(it["title"] + " " + it["abstract"]):
+                found[it["id"]] = dict(it, kind="new" if it["primary"] in CATS else "cross", src=["arxiv"])
+    d0 = Date.fromisoformat(day)
+    for k in range(3):
+        for x in _hf((d0 - timedelta(days=k)).isoformat()):
+            p = x["paper"]
+            hf = dict(hf_upvotes=p.get("upvotes", 0), github=p.get("githubRepo"), project=p.get("projectPage"),
+                      hf_org=(x.get("organization") or {}).get("fullname") or (x.get("organization") or {}).get("name"))
+            if p["id"] in found:
+                found[p["id"]].update(hf)
+                if "hf" not in found[p["id"]]["src"]:
+                    found[p["id"]]["src"].append("hf")
+            elif k == 0:
+                found[p["id"]] = dict(id=p["id"], title=" ".join(p["title"].split()), abstract=" ".join(p["summary"].split()),
+                                      authors=[a["name"] for a in p.get("authors", [])], cats=[], src=["hf"], **hf)
+        time.sleep(1)
+    return list(found.values())
+
+
+def backfill(start: str, end: str, url: str | None = None) -> None:
+    """按日期顺序回补 [start, end] 之间的工作日（已有 final.json 的跳过）。"""
+    import fcntl
+    lock = open(DATA / ".run.lock", "w")
+    url = llm_base(url)
+    if not url:
+        raise SystemExit("[robodaily] 模型服务不在线")
+    d, last = Date.fromisoformat(start), Date.fromisoformat(end)
+    while d <= last:
+        day = d.isoformat()
+        d += timedelta(days=1)
+        if Date.fromisoformat(day).weekday() >= 5 or (DATA / day / "final.json").exists():
+            continue
+        from datetime import datetime, timezone
+        now = datetime.now(timezone.utc)
+        if now.hour == 1 and now.minute >= 45:    # 给每天 02:00 UTC 的定时任务让路
+            time.sleep((60 - now.minute + 20) * 60)
+        fcntl.flock(lock, fcntl.LOCK_EX)          # 不和每天的定时任务同时跑；每期之间释放
+        try:
+            t = time.time()
+            cands = fetch_hist(day)
+            print(f"[backfill] {day}: window {window(day)} -> {len(cands)} candidates", flush=True)
+            process(day, cands, url)
+            print(f"[backfill] {day} done in {(time.time() - t) / 60:.1f} min", flush=True)
+        finally:
+            fcntl.flock(lock, fcntl.LOCK_UN)

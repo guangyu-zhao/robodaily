@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RoboDaily · 搜索往期 · Search</title>
+<meta name="robots" content="noindex, noimageindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f6f4ef;--card:#fff;--ink:#1d1d1f;--ink2:#55565b;--ink3:#8a8b90;--line:#e6e3dc;--acc:#2f5bd3;--acc2:#e8eefc}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Inter","Noto Sans SC",system-ui,sans-serif}
+a{color:inherit}
+body.zh [lang=en],body.en [lang=zh]{display:none!important}
+.wrap{max-width:860px;margin:0 auto;padding:0 20px 60px}
+header{padding:40px 0 10px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.logo{font:800 26px/1 "Inter",sans-serif;letter-spacing:-.5px;text-decoration:none}
+.logo span{color:var(--acc)}
+.tog{display:flex;gap:12px;align-items:center;font-size:14px}
+.tog>a:not(.star){color:var(--ink2);text-decoration:none}.tog>a:not(.star):hover{color:var(--acc)}
+{{STAR_CSS}}
+.tog button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 12px;font:inherit;cursor:pointer}
+h1{font:800 34px/1.15 "Inter","Noto Sans SC",sans-serif;letter-spacing:-.5px;margin:26px 0 6px}
+.sub{color:var(--ink2);margin:0 0 16px}
+#q{width:100%;font:inherit;font-size:17px;padding:12px 16px;border:1px solid var(--line);border-radius:12px;background:#fff;outline:none}
+#q:focus{border-color:var(--acc);box-shadow:0 0 0 3px var(--acc2)}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 6px}
+.tags button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:3px 11px;font-size:13px;font-family:inherit;color:var(--ink2);cursor:pointer}
+.tags button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.count{font-size:13px;color:var(--ink3);margin:8px 0}
+.r{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:10px 0}
+.r h3{margin:0;font-size:16px;line-height:1.4}.r h3 a{text-decoration:none}.r h3 a:hover{color:var(--acc)}
+.meta{font-size:12.5px;color:var(--ink3);margin:3px 0 6px}.meta b{color:var(--acc);font-weight:700}
+.why{font-size:14px;color:var(--ink2);margin:0}
+.r .sim{border:0;background:none;color:var(--acc);font-size:13px;font-family:inherit;padding:0;margin-top:6px;cursor:pointer}
+.r ul{margin:6px 0 0;padding-left:18px;font-size:13.5px}.r li{margin:2px 0}.r li small{color:var(--ink3)}
+mark{background:#fff2b3;color:inherit;border-radius:2px}
+</style>
+</head>
+<body class="zh">
+<div class="wrap">
+<header>
+  <div class="top">
+    <a class="logo" href="/">Robo<span>Daily</span></a>
+    <div class="tog"><a href="/"><span lang="zh">最新一期</span><span lang="en">Latest</span></a><a href="/about.html"><span lang="zh">关于</span><span lang="en">About</span></a>{{STAR}}<button id="lang" type="button">EN</button></div>
+  </div>
+  <h1><span lang="zh">搜索往期</span><span lang="en">Search past issues</span></h1>
+  <p class="sub"><span lang="zh">在所有入选过的论文里按标题、要点、单位和方向查找；每篇都可以展开"相似论文"（按标题和摘要的语义相似度预先算好）。</span>
+  <span lang="en">Search every paper that made an issue by title, takeaway, institution or topic; open "similar papers" on any result (precomputed from title and abstract embeddings).</span></p>
+</header>
+<input id="q" type="search" autocomplete="off" placeholder="VLA, humanoid, world model, Stanford, 触觉…" autofocus>
+<div class="tags" id="tags"></div>
+<div class="count" id="count"></div>
+<div id="list"></div>
+</div>
+<script>
+(function(){var b=document.body,k='rd_lang',l=localStorage.getItem(k)||((navigator.language||'').startsWith('zh')?'zh':'en');
+function set(x){b.className=x;document.getElementById('lang').textContent=x==='zh'?'EN':'中文';document.documentElement.lang=x==='zh'?'zh-CN':'en';localStorage.setItem(k,x)}
+set(l);document.getElementById('lang').onclick=function(){set(b.className==='zh'?'en':'zh')};})();
+(async function(){
+  const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const rows=await (await fetch('/search.json',{cache:'no-cache'})).json();
+  const byId=new Map(rows.map(r=>[r.id,r]));
+  const link=r=>r.k?`/${r.d}/#p${r.k}`:`https://arxiv.org/abs/${r.id}`;
+  const q=document.getElementById('q'),list=document.getElementById('list'),count=document.getElementById('count'),tagsEl=document.getElementById('tags');
+  const tagCount={};rows.forEach(r=>r.g.forEach(t=>tagCount[t]=(tagCount[t]||0)+1));
+  let tag=null;
+  tagsEl.innerHTML=Object.entries(tagCount).sort((a,b)=>b[1]-a[1]).map(([t,n])=>`<button data-t="${esc(t)}">${esc(t)} ${n}</button>`).join('');
+  tagsEl.onclick=e=>{const btn=e.target.closest('button');if(!btn)return;tag=tag===btn.dataset.t?null:btn.dataset.t;
+    tagsEl.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x.dataset.t===tag));draw()};
+  const hay=r=>(r.t+' '+r.z+' '+r.e+' '+r.a.join(' ')+' '+r.g.join(' ')).toLowerCase();
+  rows.forEach(r=>r.h=hay(r));
+  function hi(s,terms){s=esc(s);terms.forEach(t=>{if(t.length>1)s=s.replace(new RegExp('('+t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','ig'),'<mark>$1</mark>')});return s}
+  function draw(){
+    const terms=q.value.toLowerCase().split(/\s+/).filter(Boolean);
+    let hits=rows.filter(r=>(!tag||r.g.includes(tag))&&terms.every(t=>r.h.includes(t)));
+    if(terms.length)hits.sort((a,b)=>(b.t.toLowerCase().includes(terms[0])-a.t.toLowerCase().includes(terms[0]))||b.s-a.s);
+    const shown=hits.slice(0,80);
+    count.innerHTML=`<span lang="zh">${hits.length} 篇${hits.length>80?'，显示前 80':''}</span><span lang="en">${hits.length} papers${hits.length>80?', showing 80':''}</span>`;
+    list.innerHTML=shown.map(r=>`<div class="r"><h3><a href="${link(r)}">${hi(r.t,terms)}</a></h3>
+      <div class="meta">${r.d} · ${r.k?`<span lang="zh">当期第 ${r.k}</span><span lang="en">#${r.k} that day</span> · `:''}<b>${r.s}</b>/100${r.a.length?' · '+esc(r.a.join(', ')):''}</div>
+      <p class="why"><span lang="zh">${hi(r.z,terms)}</span><span lang="en">${hi(r.e,terms)}</span></p>
+      ${r.n.length?`<button class="sim" data-id="${r.id}"><span lang="zh">相似论文 ${r.n.length}</span><span lang="en">${r.n.length} similar papers</span> ▸</button><ul hidden>${r.n.map(i=>byId.get(i)).filter(Boolean).map(x=>`<li><a href="${link(x)}">${esc(x.t)}</a> <small>${x.d}</small></li>`).join('')}</ul>`:''}
+    </div>`).join('');
+  }
+  list.onclick=e=>{const b=e.target.closest('.sim');if(!b)return;const ul=b.nextElementSibling;ul.hidden=!ul.hidden};
+  q.oninput=draw;
+  const p=new URLSearchParams(location.search).get('q');if(p)q.value=p;
+  draw();
+})();
+</script>
+{{STAR_JS}}
+</body>
+</html>
