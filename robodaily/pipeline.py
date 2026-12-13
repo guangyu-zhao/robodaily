@@ -33,6 +33,7 @@ LABS = CONFIG / "labs.yaml"
 CATS = ["cs.RO", "cs.CV", "cs.LG", "cs.AI"]
 DEEP_N = 36
 TOP_N = 10
+MIN_NEW = 20  # 去重后新候选少于这个数就不出刊（周末、假期）
 TEAM_CAP = 15
 PI_PTS = 15
 MAX_DIFFUSION = 2  # 前 10 里纯生成模型（非机器人）的论文最多几篇
@@ -480,6 +481,16 @@ def run(url: str | None = None) -> None:
     if not url:
         raise SystemExit("[robodaily] 模型服务不在线")
     day, cands = fetch()
+    # 周末/假期 arXiv 不公布新论文，RSS 仍返回上一批（日期却会变）：去掉往期出现过的论文，太少就不出刊
+    seen = set()
+    for p in DATA.iterdir():
+        if re.match(r"\d{4}-\d\d-\d\d$", p.name) and p.name != day and (p / "candidates.json").exists():
+            seen |= {c["id"] for c in json.loads((p / "candidates.json").read_text())}
+    n0 = len(cands)
+    cands = [c for c in cands if c["id"] not in seen]
+    if len(cands) < MIN_NEW:
+        print(f"[robodaily] {day}: {len(cands)} new of {n0} candidates (< {MIN_NEW}), no issue today", flush=True)
+        return
     wd = DATA / day
     wd.mkdir(parents=True, exist_ok=True)
     (wd / "candidates.json").write_text(json.dumps(cands, ensure_ascii=False, indent=0))
