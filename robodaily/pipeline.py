@@ -21,7 +21,7 @@ import shutil
 import time
 import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor
-from datetime import date as Date, timedelta
+from datetime import date as Date, datetime, timedelta
 from email.utils import parsedate_to_datetime
 
 import requests
@@ -522,6 +522,15 @@ def run(url: str | None = None) -> None:
     if not url:
         raise SystemExit("[robodaily] 模型服务不在线")
     day, cands = fetch()
+    # 周日晚（美东）的公布，RSS 有时到美东零点才更新：02:00 UTC 跑时还是空的。当晚应有公布却为空时，每 20 分钟重试，最多 4 小时
+    from zoneinfo import ZoneInfo
+    if not cands and datetime.now(ZoneInfo("America/New_York")).weekday() in (6, 0, 1, 2, 3):
+        for _ in range(12):
+            print("[robodaily] RSS not updated yet, retry in 20 min", flush=True)
+            time.sleep(1200)
+            day, cands = fetch()
+            if cands:
+                break
     if not process(day, cands, url):
         # 周六早上（北京时间）没有新的一期：顺便出上一周的周刊
         from . import weekly
