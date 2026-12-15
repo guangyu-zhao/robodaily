@@ -579,10 +579,15 @@ def process(day: str, cands: list[dict], url: str) -> bool:
     (wd / "candidates.json").write_text(json.dumps(cands, ensure_ascii=False, indent=0))
     print(f"[robodaily] {day}: {len(cands)} candidates", flush=True)
     tri = triage(cands, url, wd / "triage.jsonl")
-    rel = [c for c in cands if c["id"] in tri and (tri[c["id"]]["relevance"] in ("core", "adjacent")
+    # 模型掉线时初筛/精读会整批失败：宁可不出刊，也不要发布一期空的（失败的不缓存，重跑即可续上）
+    if len(tri) < 0.8 * len(cands):
+        raise RuntimeError(f"triage: only {len(tri)}/{len(cands)} succeeded (model server down?), not publishing")
+    rel =[c for c in cands if c["id"] in tri and (tri[c["id"]]["relevance"] in ("core", "adjacent")
                                                    or (tri[c["id"]]["relevance"] == "diffusion" and "hf" in c["src"]))]
     rel.sort(key=lambda c: -pre_score(c, tri[c["id"]]))
     dp = deep(rel[:DEEP_N], url, wd / "deep.jsonl")
+    if len(dp) < 0.8 * min(len(rel), DEEP_N):
+        raise RuntimeError(f"deep: only {len(dp)}/{min(len(rel), DEEP_N)} succeeded (model server down?), not publishing")
     if not LITE:
         compare_day(day, cands, dp, url)
     build(day, cands, tri, dp, len(rel))
