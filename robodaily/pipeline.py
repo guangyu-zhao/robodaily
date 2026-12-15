@@ -39,8 +39,8 @@ if LITE:
     DEEP_N = 14
 TOP_N = 10
 MIN_NEW = 20  # 去重后新候选少于这个数就不出刊（周末、假期）
-TEAM_CAP = 15
-PI_PTS = 15
+TEAM_CAP = 10   # 2026-12-15 起：15 → 10（热度升到 20、主图降到 5，总分仍为 100）
+PI_PTS = 10
 MAX_DIFFUSION = 2  # 前 10 里纯生成模型（非机器人）的论文最多几篇
 
 EMB_RE = re.compile(
@@ -328,13 +328,16 @@ def deep(picks: list[dict], url: str, path) -> dict:
 
 
 # ---------------------------------------------------------------- 4. rank
+HEAT_MAX = 20.0  # 2026-12-15 起：10 → 20
+
+
 def heat(up: int) -> float:
-    return round(min(10.0, 10 * math.log2(1 + up) / math.log2(1 + 64)), 1) if up else 0.0
+    return round(min(HEAT_MAX, HEAT_MAX * math.log2(1 + up) / math.log2(1 + 64)), 1) if up else 0.0
 
 
 def pre_score(c, t) -> float:
     tm, _ = team(c["authors"], [], c.get("hf_org"))
-    return t["interest"] * 6 + tm + 2 * heat(c.get("hf_upvotes", 0)) + (4 if t["relevance"] == "core" else 0)
+    return t["interest"] * 6 + tm + heat(c.get("hf_upvotes", 0)) + (4 if t["relevance"] == "core" else 0)
 
 
 def final_score(c, t, d, pct: float | None = None) -> dict:
@@ -347,7 +350,7 @@ def final_score(c, t, d, pct: float | None = None) -> dict:
     parts = {"quality": round(q, 1), "robot": 5.0 if d["real_robot"] else 0.0,
              "open": 10.0 if has_code else (5.0 if d["code"] == "promised" else 0.0),
              "team": float(tm), "heat": heat(c.get("hf_upvotes", 0)),
-             "figure": round(d["fig_score"] / 10, 1) if d.get("fig_score") is not None else 5.0}
+             "figure": round(d["fig_score"] / 20, 1) if d.get("fig_score") is not None else 2.5}  # 主图 0–5
     return {"parts": parts, "total": round(sum(parts.values()), 1), "team_hits": hits,
             **({"pct": round(pct, 3)} if pct is not None else {})}
 
@@ -418,7 +421,7 @@ def render(day: str, rows: list[dict], more: list[dict], stats: dict, week: str 
     outdir = SITE / key
     outdir.mkdir(parents=True, exist_ok=True)
     LAB = {"quality": ("研究质量", "Quality", 50), "robot": ("真机", "Real robot", 5), "open": ("开源", "Open", 10),
-           "team": ("团队", "Team", 15), "heat": ("热度", "Heat", 10), "figure": ("主图", "Figure", 10)}
+           "team": ("团队", "Team", TEAM_CAP), "heat": ("热度", "Heat", HEAT_MAX), "figure": ("主图", "Figure", 5)}
     from .similar import related
     rel = related([r["c"]["id"] for r in rows], day if not week else "")
     cards = []

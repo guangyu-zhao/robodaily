@@ -67,14 +67,15 @@ footer{color:var(--ink3);font-size:13px;margin-top:40px;padding-top:16px;border-
 <tr><td>研究质量</td><td class="pt">50</td><td>一半（25）来自评审：模型读论文前三页，给新意、重要性、实验证据打 1–5 分，3 分是一般录用论文的水平，5 分只给大约前 5% 的工作。另一半（25）来自<b>两两比较</b>：同一期精读的论文每篇和 12 篇随机对手逐对比较"哪篇更值得读"，每对正反顺序各问一次，两次结论不一致算平局（抵消模型偏爱排在前面那篇的倾向），再用 Bradley-Terry 模型算出这一期内的名次，按百分位折成 0–25 分。</td></tr>
 <tr><td>真机实验</td><td class="pt">5</td><td>论文报告了实体机器人上的实验。</td></tr>
 <tr><td>开源</td><td class="pt">10</td><td>给出代码、模型或数据链接得 10 分；只宣布将要开源得 5 分。</td></tr>
-<tr><td>团队</td><td class="pt">≤15</td><td>作者单位或 PI 命中<a href="https://github.com/qzhou711/robodaily/blob/main/config/labs.yaml">团队名单</a>时加分。设了上限，不会单独决定排名。名单是公开的，欢迎提 Issue 增删。</td></tr>
-<tr><td>社区热度</td><td class="pt">10</td><td>Hugging Face Daily Papers 的点赞数，按对数换算：64 票及以上得满分。</td></tr>
-<tr><td>主图</td><td class="pt">10</td><td>视觉模型给 Figure 1 的设计质量打分（画面内容、吸引力、完成度、层次、清晰度）。没抽到主图的按 5 分计。</td></tr>
+<tr><td>团队</td><td class="pt">≤10</td><td>作者单位或 PI 命中<a href="https://github.com/qzhou711/robodaily/blob/main/config/labs.yaml">团队名单</a>时加分。设了上限，不会单独决定排名。名单是公开的，欢迎提 Issue 增删。</td></tr>
+<tr><td>社区热度</td><td class="pt">20</td><td>Hugging Face Daily Papers 的点赞数，按对数换算：9 票约 11 分，64 票及以上得满分。注意当天刚公布的论文在出刊时票数往往还不多。</td></tr>
+<tr><td>主图</td><td class="pt">5</td><td>视觉模型给 Figure 1 的设计质量打分（画面内容、吸引力、完成度、层次、清晰度）。没抽到主图的按 2.5 分计。</td></tr>
 </table>
 <ul>
 <li>与机器人无关的纯生成模型论文（diffusion / flow），在前 10 名里最多占 2 篇。</li>
 <li>三句话和入选理由里的数字都会和论文原文核对：出现原文前几页没有的数字，就让模型去掉后重写。</li>
 <li>页面只公开入选论文的分数，不公开低分论文。</li>
+<li>2026 年 12 月 15 日起调整了权重：社区热度 10 → 20，团队上限 15 → 10，主图 10 → 5。此前各期保持原来的分数。</li>
 <li><b>周刊</b>：每周六把这周各期的前 10 名放在一起，重新两两比较（每篇 14 个对手），按同样的公式选出本周 10 篇。</li>
 <li><b>往期相关</b>和<a href="/search.html">搜索页</a>的"相似论文"：用一个小的文本向量模型（bge-small，在服务器 CPU 上运行）按标题和摘要计算语义相似度。</li>
 </ul>
@@ -113,14 +114,15 @@ footer{color:var(--ink3);font-size:13px;margin-top:40px;padding-top:16px;border-
 <tr><td>Research quality</td><td class="pt">50</td><td>Half (25) from a review: the model reads the first three pages and rates novelty, significance and evidence from 1 to 5 (3 = a typical accepted paper, 5 = roughly the top 5%). Half (25) from <b>head-to-head comparisons</b>: each paper read in depth that day meets 12 random opponents, the model picks which is more worth reading, every pair is asked in both orders and disagreements count as ties (cancelling position bias), and a Bradley-Terry fit turns the votes into a within-issue percentile worth 0–25.</td></tr>
 <tr><td>Real-robot experiments</td><td class="pt">5</td><td>The paper reports experiments on physical robots.</td></tr>
 <tr><td>Open</td><td class="pt">10</td><td>10 for a code, model or data link; 5 if a release is only announced.</td></tr>
-<tr><td>Team</td><td class="pt">≤15</td><td>Points when an affiliation or PI matches the <a href="https://github.com/qzhou711/robodaily/blob/main/config/labs.yaml">team list</a>. Capped so it never decides a ranking alone. The list is public; issues to add or remove entries are welcome.</td></tr>
-<tr><td>Community heat</td><td class="pt">10</td><td>Hugging Face Daily Papers upvotes on a log scale; 64 or more earns full points.</td></tr>
-<tr><td>Figure</td><td class="pt">10</td><td>A vision model rates the design of Figure 1 (substance, appeal, craft, hierarchy, clarity). Papers without an extracted figure get 5.</td></tr>
+<tr><td>Team</td><td class="pt">≤10</td><td>Points when an affiliation or PI matches the <a href="https://github.com/qzhou711/robodaily/blob/main/config/labs.yaml">team list</a>. Capped so it never decides a ranking alone. The list is public; issues to add or remove entries are welcome.</td></tr>
+<tr><td>Community heat</td><td class="pt">20</td><td>Hugging Face Daily Papers upvotes on a log scale: 9 votes is about 11, 64 or more earns full points. Papers announced that day often have few votes yet when the issue is built.</td></tr>
+<tr><td>Figure</td><td class="pt">5</td><td>A vision model rates the design of Figure 1 (substance, appeal, craft, hierarchy, clarity). Papers without an extracted figure get 2.5.</td></tr>
 </table>
 <ul>
 <li>Pure generative-model papers (diffusion / flow, no robotics) can take at most 2 of the 10 slots.</li>
 <li>Numbers in the three sentences and the reason are checked against the paper text; a sentence with a number the first pages do not contain is rewritten without it.</li>
 <li>Only the scores of selected papers are published; low scores are never shown.</li>
+<li>Weights changed on 15 Dec 2026: community heat 10 → 20, team cap 15 → 10, figure 10 → 5. Earlier issues keep their original scores.</li>
 <li><b>Weekly issue</b>: every Saturday the top 10 of each daily issue of the week are compared head to head again (14 opponents each) and the same formula picks the ten of the week.</li>
 <li><b>Related from past issues</b> and "similar papers" on the <a href="/search.html">search page</a> use a small text-embedding model (bge-small, on the server CPU) over titles and abstracts.</li>
 </ul>
