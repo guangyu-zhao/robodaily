@@ -32,6 +32,11 @@ from .common import CONFIG, DATA, ROOT, SITE, UA, append_jsonl, chat, figure_pat
 LABS = CONFIG / "labs.yaml"
 CATS = ["cs.RO", "cs.CV", "cs.LG", "cs.AI"]
 DEEP_N = 36
+# 应急：3090 不在时用服务器 CPU 上的模型跑精简版（精读 14 篇、不做两两比较），约 4-5 小时
+import os as _os
+LITE = _os.environ.get("ROBODAILY_LITE") == "1"
+if LITE:
+    DEEP_N = 14
 TOP_N = 10
 MIN_NEW = 20  # 去重后新候选少于这个数就不出刊（周末、假期）
 TEAM_CAP = 15
@@ -522,14 +527,15 @@ def run(url: str | None = None) -> None:
     if not url:
         raise SystemExit("[robodaily] 模型服务不在线")
     day, cands = fetch()
-    # 周日晚（美东）的公布，RSS 有时到美东零点才更新：02:00 UTC 跑时还是空的。当晚应有公布却为空时，每 20 分钟重试，最多 4 小时
+    # arXiv 的 RSS 有时晚更新（周日晚常到美东零点），偶尔整晚推迟：当晚应有公布、RSS 里却没有 arXiv 论文时，每 20 分钟重试，最多 4 小时
     from zoneinfo import ZoneInfo
-    if not cands and datetime.now(ZoneInfo("America/New_York")).weekday() in (6, 0, 1, 2, 3):
+    no_arxiv = lambda cs: not any("arxiv" in c["src"] for c in cs)  # noqa: E731  HF 的论文不算
+    if no_arxiv(cands) and datetime.now(ZoneInfo("America/New_York")).weekday() in (6, 0, 1, 2, 3):
         for _ in range(12):
-            print("[robodaily] RSS not updated yet, retry in 20 min", flush=True)
+            print("[robodaily] arXiv RSS not updated yet, retry in 20 min", flush=True)
             time.sleep(1200)
             day, cands = fetch()
-            if cands:
+            if not no_arxiv(cands):
                 break
     if not process(day, cands, url):
         # 周六早上（北京时间）没有新的一期：顺便出上一周的周刊
@@ -564,7 +570,8 @@ def process(day: str, cands: list[dict], url: str) -> bool:
                                                    or (tri[c["id"]]["relevance"] == "diffusion" and "hf" in c["src"]))]
     rel.sort(key=lambda c: -pre_score(c, tri[c["id"]]))
     dp = deep(rel[:DEEP_N], url, wd / "deep.jsonl")
-    compare_day(day, cands, dp, url)
+    if not LITE:
+        compare_day(day, cands, dp, url)
     build(day, cands, tri, dp, len(rel))
     return True
 
@@ -664,8 +671,14 @@ def _api_list(cat: str, t0: str, t1: str) -> list[dict]:
         r = requests.get(ARXIV_API, params={"search_query": f"cat:{cat} AND submittedDate:[{t0} TO {t1}]",
                                             "start": start, "max_results": 1000, "sortBy": "submittedDate",
                                             "sortOrder": "ascending"}, headers=UA, timeout=120)
+        for wait in (60, 180, 600):          # 429 / 503：arXiv 让我们慢一点，按它的意思等
+            if r.status_code not in (429, 503):
+                break
+            print(f"[backfill] arXiv {r.status_code}, waiting {wait}s", flush=True)
+            time.sleep(wait)
+            r = requests.get(r.url, headers=UA, timeout=120)
         r.raise_for_status()
-        time.sleep(3)
+        time.sleep(5)
         root = ET.fromstring(r.content)
         ents = root.findall("a:entry", ns)
         for e in ents:
