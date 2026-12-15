@@ -1,5 +1,15 @@
 <p align="center"><a href="https://daily.leanrobo.com"><img src="docs/images/banner.jpg" alt="RoboDaily — 每天 10 篇具身智能论文" width="100%"></a></p>
 
+<p align="center">
+  <a href="https://daily.leanrobo.com"><img src="https://img.shields.io/badge/live-daily.leanrobo.com-2f5bd3" alt="Live site"></a>
+  <a href="https://github.com/qzhou711/robodaily/stargazers"><img src="https://img.shields.io/github/stars/qzhou711/robodaily?style=flat&logo=github&color=f5c518" alt="GitHub stars"></a>
+  <img src="https://img.shields.io/badge/%E6%9B%B4%E6%96%B0-%E6%AF%8F%E4%B8%AA%E5%85%AC%E5%B8%83%E6%97%A5-e8590c" alt="Updated">
+  <img src="https://img.shields.io/badge/LLM-Qwen4--35B--A3B%20(local)-7b3fe4" alt="Local LLM">
+  <img src="https://img.shields.io/badge/python-3.12%2B-3776AB?logo=python&logoColor=white" alt="Python">
+  <a href="https://github.com/qzhou711/robodaily/commits"><img src="https://img.shields.io/github/last-commit/qzhou711/robodaily?color=555" alt="Last commit"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-2b9348" alt="MIT"></a>
+</p>
+
 # RoboDaily
 
 **每天 10 篇具身智能论文：一张主图，三句话，一个透明的分数。** → https://daily.leanrobo.com
@@ -7,6 +17,24 @@
 [English](README.md) · 姊妹项目：[RoboFig](https://github.com/qzhou711/robofig)（机器人论文 Figure 1 图库）
 
 每天早上，RoboDaily 读取 arXiv 当天公布的论文（cs.RO 全量，加上 cs.CV / cs.LG / cs.AI 里命中具身关键词的）和 Hugging Face Daily Papers。本地大模型先初筛约 170 篇候选，再精读前 36 篇的前几页，最后生成一个静态页面，放出前 10 篇。
+
+- **arXiv 每个公布日一期**：精选 10 篇，另有 10 篇"也值得一看"；每篇有主图、一句话要点，以及中英文的问题 / 方法 / 结果
+- **分数可以核对**：卡片上每个分数都来自下面的评分表，没有隐藏项
+- **周刊**：每周六把本周各期的前 10 名放在一起两两比较，重新排出 10 篇
+- **搜索**：按标题、单位、方向检索所有入选论文，每篇附语义相似的论文
+- **纯静态网站**：访问时不查数据库、不调接口；大模型跑在一张本地显卡上
+
+## 截图
+
+[![RoboDaily 每日一期](docs/images/home_zh.jpg)](https://daily.leanrobo.com)
+
+| 周刊 | 搜索与相似论文 |
+|---|---|
+| ![weekly](docs/images/weekly_zh.jpg) | ![search](docs/images/search_zh.jpg) |
+
+**手机端**：首页、论文卡片、搜索
+
+![mobile](docs/images/mobile_zh.jpg)
 
 ## 评分（满分 100）
 

@@ -21,7 +21,7 @@ header{padding:40px 0 10px}
 .tog{display:flex;gap:12px;align-items:center;font-size:14px}
 .tog>a:not(.star){color:var(--ink2);text-decoration:none}.tog>a:not(.star):hover{color:var(--acc)}
 {{STAR_CSS}}
-.tog button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 12px;font:inherit;cursor:pointer}
+.tog button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 12px;font:inherit;cursor:pointer}.tog>a{white-space:nowrap}
 h1{font:800 34px/1.15 "Inter","Noto Sans SC",sans-serif;letter-spacing:-.5px;margin:26px 0 6px}
 .sub{color:var(--ink2);margin:0 0 16px}
 #q{width:100%;font:inherit;font-size:17px;padding:12px 16px;border:1px solid var(--line);border-radius:12px;background:#fff;outline:none}
@@ -37,7 +37,7 @@ h1{font:800 34px/1.15 "Inter","Noto Sans SC",sans-serif;letter-spacing:-.5px;mar
 .r .sim{border:0;background:none;color:var(--acc);font-size:13px;font-family:inherit;padding:0;margin-top:6px;cursor:pointer}
 .r ul{margin:6px 0 0;padding-left:18px;font-size:13.5px}.r li{margin:2px 0}.r li small{color:var(--ink3)}
 mark{background:#fff2b3;color:inherit;border-radius:2px}
-</style>
+@media(max-width:640px){.tog .star>span{display:none}}</style>
 </head>
 <body class="zh">
 <div class="wrap">

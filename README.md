@@ -1,5 +1,15 @@
 <p align="center"><a href="https://daily.leanrobo.com"><img src="docs/images/banner.jpg" alt="RoboDaily — Ten embodied-AI papers a day" width="100%"></a></p>
 
+<p align="center">
+  <a href="https://daily.leanrobo.com"><img src="https://img.shields.io/badge/live-daily.leanrobo.com-2f5bd3" alt="Live site"></a>
+  <a href="https://github.com/qzhou711/robodaily/stargazers"><img src="https://img.shields.io/github/stars/qzhou711/robodaily?style=flat&logo=github&color=f5c518" alt="GitHub stars"></a>
+  <img src="https://img.shields.io/badge/updated-every%20arXiv%20day-e8590c" alt="Updated">
+  <img src="https://img.shields.io/badge/LLM-Qwen4--35B--A3B%20(local)-7b3fe4" alt="Local LLM">
+  <img src="https://img.shields.io/badge/python-3.12%2B-3776AB?logo=python&logoColor=white" alt="Python">
+  <a href="https://github.com/qzhou711/robodaily/commits"><img src="https://img.shields.io/github/last-commit/qzhou711/robodaily?color=555" alt="Last commit"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-2b9348" alt="MIT"></a>
+</p>
+
 # RoboDaily
 
 **Ten embodied-AI papers a day, each with its Figure 1, three sentences and a transparent score.** → https://daily.leanrobo.com
@@ -7,6 +17,24 @@
 [中文说明](README_zh.md) · Sister project: [RoboFig](https://github.com/qzhou711/robofig), a gallery of robotics "Figure 1"s.
 
 Every morning RoboDaily reads the new arXiv announcement (all of cs.RO, plus cs.CV / cs.LG / cs.AI papers matching embodied keywords) and Hugging Face Daily Papers. A local LLM screens about 170 candidates, reads the first pages of the top 36, and publishes a static page with the 10 best.
+
+- **One issue every arXiv day**: 10 picks plus 10 "also worth a look", each with Figure 1, a one-line takeaway and problem / idea / result in English and Chinese
+- **A score you can audit**: every number on the card comes from the table below, nothing hidden
+- **Weekly issue** every Saturday, re-ranked head to head
+- **Search** the whole archive by title, institution or topic, with "similar papers" from embeddings
+- **Static site**: no database or API at request time; the LLM runs on one local GPU
+
+## Screenshots
+
+[![RoboDaily daily issue](docs/images/home.jpg)](https://daily.leanrobo.com)
+
+| Weekly issue | Search with similar papers |
+|---|---|
+| ![weekly](docs/images/weekly.jpg) | ![search](docs/images/search.jpg) |
+
+**Mobile**: issue, card, search
+
+![mobile](docs/images/mobile.jpg)
 
 ## How a paper is scored (out of 100)
 
@@ -67,7 +95,7 @@ python -m venv .venv && .venv/bin/pip install -r requirements.txt
 ROBODAILY_LLM=http://127.0.0.1:8080 .venv/bin/python -m robodaily run   # one issue, ~15 min on a 3090
 .venv/bin/python -m robodaily render [DATE]                            # re-rank / re-render from cache
 .venv/bin/python -m robodaily compare DATE                              # add head-to-head votes to an existing issue
-.venv/bin/python -m robodaily backfill START END                       # past issues from the arXiv API (3 s between requests)
+.venv/bin/python -m robodaily backfill START END                       # past issues from the arXiv API (5 s between requests, backs off on 429)
 .venv/bin/python -m robodaily weekly [2026-W50]                        # weekly issue
 ```
 
