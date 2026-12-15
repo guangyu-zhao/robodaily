@@ -480,6 +480,7 @@ def render(day: str, rows: list[dict], more: list[dict], stats: dict, week: str 
     page = _fill(page, star)
     (outdir / "index.html").write_text(page)
     (SITE / "about.html").write_text(_fill((ROOT / "robodaily" / "templates" / "about.html").read_text(), star))
+    write_archive()
     (SITE / "search.html").write_text(_fill((ROOT / "robodaily" / "templates" / "search.html").read_text(), star))
     if not week:
         try:
@@ -503,6 +504,15 @@ def _rel_html(items) -> str:
         return ""
     li = "".join(f'<li><a href="{_e(x["url"])}">{_e(x["title"])}</a> <small>{x["day"][5:]}</small></li>' for x in items)
     return f'<div class=rel><b lang=zh>往期相关</b><b lang=en>Related from past issues</b><ul>{li}</ul></div>'
+
+
+def write_archive() -> None:
+    """site/archive.json + archive.js：所有页面（包括旧页面）用脚本读它，日期栏总是完整的。"""
+    days = sorted((p.name for p in SITE.iterdir() if p.is_dir() and re.match(r"\d{4}-\d\d-\d\d$", p.name)), reverse=True)
+    wk = SITE / "weekly"
+    weeks = sorted((p.name for p in wk.iterdir() if p.is_dir()), reverse=True) if wk.exists() else []
+    (SITE / "archive.json").write_text(json.dumps({"days": days, "weeks": weeks}))
+    shutil.copyfile(ROOT / "robodaily" / "templates" / "archive.js", SITE / "archive.js")
 
 
 def _archive(key: str) -> str:
