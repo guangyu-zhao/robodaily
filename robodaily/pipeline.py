@@ -558,14 +558,22 @@ def run(url: str | None = None) -> None:
     day, cands = fetch()
     # arXiv 的 RSS 有时晚更新（周日晚常到美东零点），偶尔整晚推迟：当晚应有公布、RSS 里却没有 arXiv 论文时，每 20 分钟重试，最多 4 小时
     from zoneinfo import ZoneInfo
-    no_arxiv = lambda cs: not any("arxiv" in c["src"] for c in cs)  # noqa: E731  HF 的论文不算
-    if no_arxiv(cands) and datetime.now(ZoneInfo("America/New_York")).weekday() in (6, 0, 1, 2, 3):
+    # RSS 还停在已经出过刊的那一天，也算没更新（arXiv 推迟公布时会这样）
+    published = lambda d: (DATA / d / "final.json").exists()  # noqa: E731
+    no_arxiv = lambda d, cs: published(d) or not any("arxiv" in c["src"] for c in cs)  # noqa: E731  HF 的论文不算
+    if no_arxiv(day, cands) and datetime.now(ZoneInfo("America/New_York")).weekday() in (6, 0, 1, 2, 3):
         for _ in range(12):
             print("[robodaily] arXiv RSS not updated yet, retry in 20 min", flush=True)
             time.sleep(1200)
             day, cands = fetch()
-            if not no_arxiv(cands):
+            if not no_arxiv(day, cands):
                 break
+    # 已经发布过的一期不再重跑：否则之后新出现的 HF 论文会被并进那一期，改掉已发布的排名
+    if published(day):
+        print(f"[robodaily] {day} already published, no new issue", flush=True)
+        from . import weekly
+        weekly.maybe_run(url)
+        return
     if not process(day, cands, url):
         # 周六早上（北京时间）没有新的一期：顺便出上一周的周刊
         from . import weekly
