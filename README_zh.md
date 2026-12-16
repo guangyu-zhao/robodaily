@@ -1,6 +1,7 @@
 <p align="center"><a href="https://daily.leanrobo.com"><img src="docs/images/banner.jpg" alt="RoboDaily — 每天 10 篇具身智能论文" width="100%"></a></p>
 
 <p align="center">
+  <a href="https://daily.leanrobo.com/?ref=badge"><img src="https://daily.leanrobo.com/badge.svg" alt="Featured in RoboDaily"></a>
   <a href="https://daily.leanrobo.com"><img src="https://img.shields.io/badge/live-daily.leanrobo.com-2f5bd3" alt="Live site"></a>
   <a href="https://github.com/qzhou711/robodaily/stargazers"><img src="https://img.shields.io/github/stars/qzhou711/robodaily?style=flat&logo=github&color=f5c518" alt="GitHub stars"></a>
   <img src="https://img.shields.io/badge/%E6%9B%B4%E6%96%B0-%E6%AF%8F%E4%B8%AA%E5%85%AC%E5%B8%83%E6%97%A5-e8590c" alt="Updated">
@@ -93,6 +94,14 @@ ROBODAILY_LLM=http://127.0.0.1:8080 .venv/bin/python -m robodaily run   # 跑一
 - Hugging Face：只用公开的 `api/daily_papers` 接口。
 - 图片版权归论文作者，仅用于介绍和导读，并附原文链接。网站设置了 noindex，禁止盗链。作者如需撤下图片，请提 issue。
 - 分数是自动生成的阅读参考，不是审稿意见；只公开入选论文的分数。
+
+## 作者徽章
+
+**你的论文入选过 RoboDaily？** 可以把 [![Featured in RoboDaily](https://daily.leanrobo.com/badge.svg)](https://daily.leanrobo.com/?ref=badge) 放进项目主页或 README：
+
+```markdown
+[![Featured in RoboDaily](https://daily.leanrobo.com/badge.svg)](https://daily.leanrobo.com/?ref=badge)
+```
 
 ## 许可
 

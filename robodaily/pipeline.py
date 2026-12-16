@@ -513,6 +513,7 @@ def write_archive() -> None:
     weeks = sorted((p.name for p in wk.iterdir() if p.is_dir()), reverse=True) if wk.exists() else []
     (SITE / "archive.json").write_text(json.dumps({"days": days, "weeks": weeks}))
     shutil.copyfile(ROOT / "robodaily" / "templates" / "archive.js", SITE / "archive.js")
+    shutil.copyfile(ROOT / "robodaily" / "templates" / "badge.svg", SITE / "badge.svg")  # README 用的作者徽章
 
 
 def _archive(key: str) -> str:

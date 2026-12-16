@@ -1,6 +1,7 @@
 <p align="center"><a href="https://daily.leanrobo.com"><img src="docs/images/banner.jpg" alt="RoboDaily — Ten embodied-AI papers a day" width="100%"></a></p>
 
 <p align="center">
+  <a href="https://daily.leanrobo.com/?ref=badge"><img src="https://daily.leanrobo.com/badge.svg" alt="Featured in RoboDaily"></a>
   <a href="https://daily.leanrobo.com"><img src="https://img.shields.io/badge/live-daily.leanrobo.com-2f5bd3" alt="Live site"></a>
   <a href="https://github.com/qzhou711/robodaily/stargazers"><img src="https://img.shields.io/github/stars/qzhou711/robodaily?style=flat&logo=github&color=f5c518" alt="GitHub stars"></a>
   <img src="https://img.shields.io/badge/updated-every%20arXiv%20day-e8590c" alt="Updated">
@@ -107,6 +108,14 @@ ROBODAILY_LLM=http://127.0.0.1:8080 .venv/bin/python -m robodaily run   # one is
 - Hugging Face: public `api/daily_papers` endpoint only.
 - Figures belong to the papers' authors and are shown for commentary with links to the source. The site is `noindex` and blocks hotlinking. Authors who want a figure removed can open an issue.
 - Scores are an automated reading aid, not a review. Only the top picks are published.
+
+## Badge for authors
+
+**Was your paper picked by RoboDaily?** Add [![Featured in RoboDaily](https://daily.leanrobo.com/badge.svg)](https://daily.leanrobo.com/?ref=badge) to your project page or README:
+
+```markdown
+[![Featured in RoboDaily](https://daily.leanrobo.com/badge.svg)](https://daily.leanrobo.com/?ref=badge)
+```
 
 ## License
 
