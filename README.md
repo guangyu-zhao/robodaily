@@ -106,7 +106,7 @@ ROBODAILY_LLM=http://127.0.0.1:8080 .venv/bin/python -m robodaily run   # one is
 
 - arXiv: RSS and PDF requests are spaced 3 s apart; only the ~36 PDFs needed for scoring are downloaded, and they are never redistributed.
 - Hugging Face: public `api/daily_papers` endpoint only.
-- Figures belong to the papers' authors and are shown for commentary with links to the source. The site is `noindex` and blocks hotlinking. Authors who want a figure removed can open an issue.
+- Figures belong to the papers' authors and are shown for commentary with links to the source. Search engines may index the pages but not the figures (`noimageindex`, image paths disallowed in robots.txt), AI-training crawlers are blocked, and hotlinking is blocked. Authors who want a figure removed can open an issue.
 - Scores are an automated reading aid, not a review. Only the top picks are published.
 
 ## Badge for authors

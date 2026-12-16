@@ -494,7 +494,8 @@ def render(day: str, rows: list[dict], more: list[dict], stats: dict, week: str 
     # 首页 = 最新一期（相对路径改到子目录）
     latest = max(p.name for p in SITE.iterdir() if p.is_dir() and re.match(r"\d{4}-\d\d-\d\d$", p.name))
     if latest == day and not week:
-        idx = page.replace('src="img/', f'src="{day}/img/')
+        idx = page.replace('src="img/', f'src="{day}/img/').replace(
+            f'<link rel="canonical" href="https://daily.leanrobo.com/{day}/">', '<link rel="canonical" href="https://daily.leanrobo.com/">')
         (SITE / "index.html").write_text(idx)
     print(f"[robodaily] wrote {outdir / 'index.html'}", flush=True)
 
@@ -512,6 +513,14 @@ def write_archive() -> None:
     wk = SITE / "weekly"
     weeks = sorted((p.name for p in wk.iterdir() if p.is_dir()), reverse=True) if wk.exists() else []
     (SITE / "archive.json").write_text(json.dumps({"days": days, "weeks": weeks}))
+    # 给搜索引擎的页面清单（图片不在里面，也不让收录）
+    B = "https://daily.leanrobo.com/"
+    urls = [(B, days[0] if days else None), (B + "search.html", None), (B + "about.html", None)]
+    urls += [(f"{B}weekly/{w}/", None) for w in weeks] + [(f"{B}{d}/", d) for d in days]
+    (SITE / "sitemap.xml").write_text(
+        '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        + "".join(f"<url><loc>{u}</loc>" + (f"<lastmod>{m}</lastmod>" if m else "") + "</url>\n" for u, m in urls)
+        + "</urlset>\n")
     shutil.copyfile(ROOT / "robodaily" / "templates" / "archive.js", SITE / "archive.js")
     shutil.copyfile(ROOT / "robodaily" / "templates" / "badge.svg", SITE / "badge.svg")  # README 用的作者徽章
 
