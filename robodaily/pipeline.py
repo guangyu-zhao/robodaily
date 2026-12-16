@@ -331,8 +331,14 @@ def deep(picks: list[dict], url: str, path) -> dict:
 HEAT_MAX = 20.0  # 2026-12-15 起：10 → 20
 
 
+HEAT_FLOOR = 5    # 2026-12-16 起：5 票及以下不给分，热度只奖励真正被很多人投票的论文
+
+
 def heat(up: int) -> float:
-    return round(min(HEAT_MAX, HEAT_MAX * math.log2(1 + up) / math.log2(1 + 64)), 1) if up else 0.0
+    """HF 票数 → 0–HEAT_MAX：5 票及以下 0 分，之后按对数增长，20 票约一半，64 票及以上满分。"""
+    if not up or up <= HEAT_FLOOR:
+        return 0.0
+    return round(min(HEAT_MAX, HEAT_MAX * math.log2(up / HEAT_FLOOR) / math.log2(64 / HEAT_FLOOR)), 1)
 
 
 def pre_score(c, t) -> float:

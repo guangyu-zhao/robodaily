@@ -45,7 +45,7 @@ Every morning RoboDaily reads the new arXiv announcement (all of cs.RO, plus cs.
 | Real-robot experiments | 5 | reported physical-robot experiments |
 | Open | 10 | code / model / data link (10), or release announced (5) |
 | Team | ≤10 | institutions and PIs in [`config/labs.yaml`](config/labs.yaml), capped so it never decides alone |
-| Community heat | 20 | Hugging Face Daily Papers upvotes (log scale, 64+ = full) |
+| Community heat | 20 | Hugging Face Daily Papers upvotes: 0 up to 5 votes, then log scale, 20 ≈ half, 64+ = full |
 | Figure | 5 | design quality of Figure 1, rated by a vision model |
 
 Pure generative-model papers (diffusion / flow, no robotics) can take at most 2 of the 10 slots.
