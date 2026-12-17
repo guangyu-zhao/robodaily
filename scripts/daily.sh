@@ -9,4 +9,6 @@ echo "== $(date -Is) start"
 .venv/bin/python -W ignore -m robodaily run || echo "!! run failed"
 # 可选的本地步骤（promo/ 不入库）：新一期出刊后生成小红书图组和文案初稿，放到后台 /admin/xhs/
 [ -x promo/xhs/auto.sh ] && { bash promo/xhs/auto.sh || echo "!! xhs failed"; }
+# 论文 PDF 只在出刊当天用（精读、抽主图），保留一周给回补 / 重跑，更早的删掉（需要时可从 arXiv 重新下载）
+find data/pdfs -maxdepth 1 -name '*.pdf' -mtime +7 -delete 2>/dev/null
 echo "== $(date -Is) done"
