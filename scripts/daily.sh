@@ -7,4 +7,6 @@ ROOT=$(cd "$(dirname "$0")/.." && pwd); cd "$ROOT"
 mkdir -p logs
 echo "== $(date -Is) start"
 .venv/bin/python -W ignore -m robodaily run || echo "!! run failed"
+# 可选的本地步骤（promo/ 不入库）：新一期出刊后生成小红书图组和文案初稿，放到后台 /admin/xhs/
+[ -x promo/xhs/auto.sh ] && { bash promo/xhs/auto.sh || echo "!! xhs failed"; }
 echo "== $(date -Is) done"
