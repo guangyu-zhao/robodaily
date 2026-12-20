@@ -43,21 +43,56 @@ def paper_text(pdf: Path) -> str:
     return t[:MAX_CHARS]
 
 
+_NUM = r"\d+(?:\.\d+)?"
+_WORDS = {w: str(n) for n, w in enumerate("one two three four five six seven eight nine ten eleven twelve".split(), 1)}
+_EN_UNIT = {"k": 1e3, "thousand": 1e3, "m": 1e6, "million": 1e6, "b": 1e9, "billion": 1e9}
+_ZH_UNIT = {"千": 1e3, "万": 1e4, "百万": 1e6, "千万": 1e7, "亿": 1e8}
+
+
 def nums(s: str) -> set[str]:
-    s = re.sub(r"(?<=\d)[,\s  ]+(?=\d{3}\b)", "", s)  # 580, 000 / 54 000 -> 580000
-    return set(re.findall(r"\d+(?:\.\d+)?", s.replace(",", "")))
+    """句子里的数字。只合并规范的千分位（54,000），不动相邻的两个数（2025 100）和列表（3,4）。"""
+    s = re.sub(r"(?<![\d.,])\d{1,3}(?:,\d{3})+(?![\d])", lambda m: m[0].replace(",", ""), s)
+    return set(re.findall(_NUM, s))
+
+
+def _scaled(x: str, k: float) -> str:
+    return f"{float(x) * k:.6f}".rstrip("0").rstrip(".")
+
+
+def source_nums(s: str) -> set[str]:
+    """原文里的数字。PDF 抽出的千分位可能带空格（580, 000 / 54 000），和相邻的两个数分不清，所以两种读法都算；
+    再加上 54k / 1.2 million 的展开值，以及 one–twelve（中文句子里常写成阿拉伯数字）。"""
+    out = nums(s)
+    for m in re.findall(r"(?<![\d.,])\d{1,3}(?:(?:,\s*|\s+)\d{3})+(?!\d)", s):
+        out.add(re.sub(r"[,\s]", "", m))
+    for x, u in re.findall(rf"({_NUM})\s*(thousand|million|billion|[kKMB])\b", s):
+        out.add(_scaled(x, _EN_UNIT[u.lower()]))
+    return out | {_WORDS[w] for w in re.findall(r"[a-z]+", s.lower()) if w in _WORDS}
+
+
+def unsupported(sentence: str, source: str) -> set[str]:
+    """句子（中文或英文）里有、原文里没有的数字。中文的 5.4 万 按 54000 核对。"""
+    src, bad = source_nums(source), set()
+
+    def zh(m):
+        if _scaled(m[1], _ZH_UNIT[m[2]]) not in src:
+            bad.add(m[0])
+        return " "
+
+    rest = re.sub(rf"({_NUM})\s*(百万|千万|千(?![克米瓦赫帕])|万|亿)", zh, sentence)
+    return bad | (nums(rest) - src)
 
 
 def summarize(title: str, caption: str, text: str, url: str) -> dict:
-    """最多 3 次：英文句子里有原文没有的数字就带着"不要用这些数字"重写；仍有则标记 unchecked_numbers。"""
-    src = nums(text + " " + title + " " + caption)
+    """最多 3 次：中英文句子里有原文没有的数字就带着"不要用这些数字"重写；仍有则标记 unchecked_numbers。"""
+    src = text + " " + title + " " + caption
     out, bad = {}, set()
     for attempt in range(3):
         avoid = f"\n\nThese numbers do NOT appear in the paper text, so do not use them: {', '.join(sorted(bad))}." if bad else ""
         j = chat(url, PROMPT.format(title=title, caption=caption[:600], text=text) + avoid, SCHEMA, 900,
                  0.2 if attempt == 0 else 0.0)
         out = {k: " ".join(j[k].split()) for k in FIELDS}
-        bad = nums(" ".join(out[k] for k in ("problem", "idea", "result"))) - src
+        bad = unsupported(" ".join(out[k] for k in FIELDS), src)
         if not bad:
             return out
     out["unchecked_numbers"] = sorted(bad)

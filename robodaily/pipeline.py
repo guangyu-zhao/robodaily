@@ -272,10 +272,9 @@ def _figure(aid: str, p, title: str, url: str) -> dict:
 
 def _fix_why(rev: dict, src_text: str, url: str) -> dict:
     """入选理由里出现原文前几页没有的数字（模型凭记忆或臆造）时，让模型去掉这些数字重写。"""
-    from .tldr import nums as _nums
-    src = _nums(src_text)
+    from .tldr import unsupported
     for _ in range(2):
-        bad = _nums(rev["why_en"] + " " + rev["why_zh"]) - src
+        bad = unsupported(rev["why_en"] + " " + rev["why_zh"], src_text)
         if not bad:
             return rev
         sch = {"type": "object", "properties": {"why_en": {"type": "string", "maxLength": 240},
@@ -284,7 +283,7 @@ def _fix_why(rev: dict, src_text: str, url: str) -> dict:
                               f"{', '.join(sorted(bad))} (they are not supported by the paper text). Keep other content.\n"
                               f"why_en: {rev['why_en']}\nwhy_zh: {rev['why_zh']}\nReturn JSON {{\"why_en\": ..., \"why_zh\": ...}}.",
                          sch, 300, 0.0))
-    if _nums(rev["why_en"] + " " + rev["why_zh"]) - src:
+    if unsupported(rev["why_en"] + " " + rev["why_zh"], src_text):
         rev["why_unchecked"] = True
     return rev
 
