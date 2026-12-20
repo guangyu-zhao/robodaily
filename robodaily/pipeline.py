@@ -574,6 +574,13 @@ def run(url: str | None = None) -> None:
         from . import weekly
         weekly.maybe_run(url)
         return
+    # 重试之后仍然没有 arXiv 论文（假期，或推迟超过 4 小时）：不能只用 HF 的论文出刊。
+    # 否则会写下 final.json，等 arXiv 真正公布后，重跑和回补都会把这一期当成"已发布"跳过
+    if no_arxiv(day, cands):
+        print(f"[robodaily] {day}: no arXiv papers in the feed, no issue today", flush=True)
+        from . import weekly
+        weekly.maybe_run(url)
+        return
     if not process(day, cands, url):
         # 周六早上（北京时间）没有新的一期：顺便出上一周的周刊
         from . import weekly
