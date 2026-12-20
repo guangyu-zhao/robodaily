@@ -88,7 +88,8 @@ def related(ids: list[str], day: str) -> dict[str, list[dict]]:
         if i not in vec:
             continue
         sims = M @ vec[i]
-        best = np.argsort(-sims)[:N_REL]
+        # 周刊的 day 为空，论文自己也在 others 里：排除自己
+        best = [j for j in np.argsort(-sims) if others[j] != i][:N_REL]
         out[i] = [{"title": recs[others[j]]["title"], "url": _link(recs[others[j]]), "day": recs[others[j]]["day"],
                    "sim": round(float(sims[j]), 3)} for j in best if sims[j] > .6]
     return out
