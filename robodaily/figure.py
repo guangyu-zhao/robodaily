@@ -24,7 +24,8 @@ PAD = 2
 # 首页标题区的文本（关键词、作者单位、邮箱）：无论字号都不当作图内标注
 FRONTMATTER_RE = re.compile(
     r"^\s*(Keywords|Abstract|Index Terms)\b|@|https?://|github\.io|www\.|Universit|Institut|Laborator|College|"
-    r"Department|School of|Inc\.|Research\b.*\b(Lab|Center)", re.IGNORECASE)
+    r"Department|School of|Inc\.|Research\b.*\b(Lab|Center)|"
+    r"^\W*(Equal(ly)? contribut|Co-?first author|Corresponding author|Project lead)", re.IGNORECASE)
 
 CAPTION_RE = re.compile(r"^\s*(Figure|Fig\.?)\s*1\s*[:.|\-–—]", re.IGNORECASE)
 # 宽松：新模板里 "Figure 1 Xxx ..."（编号后无标点、紧跟大写词）；排除正文里 "Figure 1 shows ..." 这类引用。只在严格匹配全部失败时用
@@ -196,6 +197,17 @@ def clip_columns(page: pymupdf.Page, region: pymupdf.Rect, caption: pymupdf.Rect
     return region
 
 
+def trim_blank(page: pymupdf.Page, clip: pymupdf.Rect) -> pymupdf.Rect:
+    """去掉上下两端的空白（PDF 图的隐形边框常比看得见的内容大）；四周留 PAD，全白则原样返回。"""
+    pix = page.get_pixmap(clip=clip, dpi=72, colorspace=pymupdf.csGRAY)
+    rows = [y for y in range(pix.height) if min(pix.samples[y * pix.stride:y * pix.stride + pix.width]) < 250]
+    if not rows:
+        return clip
+    k = clip.height / pix.height
+    return pymupdf.Rect(clip.x0, max(clip.y0, clip.y0 + rows[0] * k - PAD),
+                        clip.x1, min(clip.y1, clip.y0 + (rows[-1] + 1) * k + PAD))
+
+
 def extract_one(pdf: str, loose: bool = False):
     """loose=True：严格图注匹配失败时，再用 CAPTION_LOOSE_RE 试一次。"""
     pix, info = _extract(pdf, CAPTION_RE)
@@ -239,7 +251,7 @@ def _extract(pdf: str, rx: re.Pattern):
                     clip.y0 = max(clip.y0, t.y1 + 0.5)
                 if _h_overlap(t, region) and t.y0 >= region.y1 - 1:
                     clip.y1 = min(clip.y1, t.y0 - 0.5)
-            clip &= page.rect
+            clip = trim_blank(page, clip & page.rect)
             pix = page.get_pixmap(clip=clip, dpi=DPI)
             info = dict(status="ok", page=pno + 1, caption=cap_text, caption_pos=where,
                         bbox=[round(v, 1) for v in clip], width=pix.width, height=pix.height,
