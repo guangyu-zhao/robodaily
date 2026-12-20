@@ -78,11 +78,12 @@ def unsupported(sentence: str, source: str) -> set[str]:
     src, bad = source_nums(source), set()
 
     def zh(m):
-        if _scaled(m[1], _ZH_UNIT[m[2]]) not in src:
+        # 千牛、千米、万向轮 等不是数量级：原文里有这个数字本身也算
+        if _scaled(m[1], _ZH_UNIT[m[2]]) not in src and not (m[3] and m[1] in src):
             bad.add(m[0])
         return " "
 
-    rest = re.sub(rf"({_NUM})\s*(百万|千万|千(?![克米瓦赫帕])|万|亿)", zh, sentence)
+    rest = re.sub(rf"({_NUM})\s*(百万|千万|千|万|亿)(?=([克米瓦赫帕牛焦伏卡字比向])?)", zh, sentence)
     rest = re.sub(_EN_SCALED, lambda m: " " if _scaled(m[1], _EN_UNIT[m[2].lower()]) in src else m[0], rest)
     return bad | (nums(rest) - src)
 

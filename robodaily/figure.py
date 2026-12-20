@@ -25,7 +25,7 @@ PAD = 2
 FRONTMATTER_RE = re.compile(
     r"^\s*(Keywords|Abstract|Index Terms)\b|@|https?://|github\.io|www\.|Universit|Institut|Laborator|College|"
     r"Department|School of|Inc\.|Research\b.*\b(Lab|Center)|"
-    r"^\W*(Equal(ly)? contribut|Co-?first author|Corresponding author|Project lead)", re.IGNORECASE)
+    r"^[\W\d]*(Equal(ly)? contribut|Co-?first author|Corresponding author|Project lead)", re.IGNORECASE)
 
 CAPTION_RE = re.compile(r"^\s*(Figure|Fig\.?)\s*1\s*[:.|\-–—]", re.IGNORECASE)
 # 宽松：新模板里 "Figure 1 Xxx ..."（编号后无标点、紧跟大写词）；排除正文里 "Figure 1 shows ..." 这类引用。只在严格匹配全部失败时用
