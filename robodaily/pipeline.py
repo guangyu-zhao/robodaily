@@ -444,7 +444,7 @@ def render(day: str, rows: list[dict], more: list[dict], stats: dict, week: str 
             links.append(f'<a href="{_e(c["project"])}">Project</a>')
         if "hf" in c["src"]:
             links.append(f'<a href="https://huggingface.co/papers/{c["id"]}">HF ▲{c.get("hf_upvotes", 0)}</a>')
-        affs = d["affiliations"][:5]
+        affs = d["affiliations"]  # REVIEW_SCHEMA 已限制最多 8 个
         authors = ", ".join(c["authors"][:6]) + (" et al." if len(c["authors"]) > 6 else "")
         orgs, _ = _load_labs()
         hit = lambda a: any(rx.search(a) for _, rx, _ in orgs)  # noqa: E731
