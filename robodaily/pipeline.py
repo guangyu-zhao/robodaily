@@ -5,7 +5,7 @@
 2. triage  —— 只看标题和摘要：相关性（core / adjacent / diffusion / off）、标签、初筛兴趣分 1–10
 3. deep    —— 初筛前 DEEP_N 篇下载 PDF：抽作者单位、实验证据、开源情况、新意/重要性/证据三项 1–5 分和入选理由；
               tldr 生成"问题 / 方法 / 结果"三句（带数字核对）；figure 抽 Figure 1，figscore 给主图打分
-4. rank    —— 总分 100 = 研究质量 50 + 真机 5 + 开源 10 + 团队 ≤15（config/labs.yaml）+ HF 热度 10 + 主图 10
+4. rank    —— 总分 100 = 研究质量 50 + 真机 5 + 开源 10 + 团队 ≤10（config/labs.yaml）+ HF 热度 20 + 主图 5
 5. render  —— site/<date>/index.html，site/index.html 是最新一期
 
 用法：python -m robodaily run [--url URL]；只重新生成页面：python -m robodaily render [DATE]
