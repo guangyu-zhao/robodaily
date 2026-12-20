@@ -53,12 +53,14 @@ class NumberTest(unittest.TestCase):
     def test_supported(self):
         for sentence, source in (("580,000 frames", "580, 000 frames"), ("54000 demos", "54 000 demos"),
                                  ("100 tasks", "in 2025 100 tasks"), ("5.4 万条演示", "54,000 demos"),
-                                 ("120 万帧", "1.2 million frames"), ("3 个任务", "three tasks"), ("5 千克", "5 kg")):
+                                 ("120 万帧", "1.2 million frames"), ("3 个任务", "three tasks"), ("20 个任务", "twenty tasks"),
+                                 ("1,234.5 hours", "1, 234.5 hours"), ("54k demos", "54,000 demos"), ("5 千克", "5 kg")):
             self.assertEqual(tldr.unsupported(sentence, source), set(), sentence)
 
     def test_unsupported(self):
         self.assertEqual(tldr.unsupported("提升 99.9 个点", "gains 31.7 points"), {"99.9"})
         self.assertEqual(tldr.unsupported("5.5 万条", "54,000 demos"), {"5.5 万"})
+        self.assertEqual(tldr.unsupported("55k demos", "54,000 demos"), {"55"})
 
     def test_wrong_number_in_chinese_is_rewritten(self):
         good = dict.fromkeys(tldr.FIELDS, "31.7")

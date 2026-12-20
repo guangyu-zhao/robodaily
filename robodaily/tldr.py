@@ -44,8 +44,11 @@ def paper_text(pdf: Path) -> str:
 
 
 _NUM = r"\d+(?:\.\d+)?"
-_WORDS = {w: str(n) for n, w in enumerate("one two three four five six seven eight nine ten eleven twelve".split(), 1)}
+_WORDS = {w: str(n) for n, w in enumerate("one two three four five six seven eight nine ten eleven twelve thirteen "
+                                       "fourteen fifteen sixteen seventeen eighteen nineteen twenty".split(), 1)}
+_WORDS |= {w: str(n * 10) for n, w in enumerate("thirty forty fifty sixty seventy eighty ninety".split(), 3)}
 _EN_UNIT = {"k": 1e3, "thousand": 1e3, "m": 1e6, "million": 1e6, "b": 1e9, "billion": 1e9}
+_EN_SCALED = rf"({_NUM})\s*(thousand|million|billion|[kKMB])\b"
 _ZH_UNIT = {"千": 1e3, "万": 1e4, "百万": 1e6, "千万": 1e7, "亿": 1e8}
 
 
@@ -61,17 +64,17 @@ def _scaled(x: str, k: float) -> str:
 
 def source_nums(s: str) -> set[str]:
     """原文里的数字。PDF 抽出的千分位可能带空格（580, 000 / 54 000），和相邻的两个数分不清，所以两种读法都算；
-    再加上 54k / 1.2 million 的展开值，以及 one–twelve（中文句子里常写成阿拉伯数字）。"""
+    再加上 54k / 1.2 million 的展开值，以及 one–ninety 的英文数词（中文句子里常写成阿拉伯数字）。"""
     out = nums(s)
-    for m in re.findall(r"(?<![\d.,])\d{1,3}(?:(?:,\s*|\s+)\d{3})+(?!\d)", s):
+    for m in re.findall(r"(?<![\d.,])\d{1,3}(?:(?:,\s*|\s+)\d{3})+(?!\d)(?:\.\d+)?", s):
         out.add(re.sub(r"[,\s]", "", m))
-    for x, u in re.findall(rf"({_NUM})\s*(thousand|million|billion|[kKMB])\b", s):
+    for x, u in re.findall(_EN_SCALED, s):
         out.add(_scaled(x, _EN_UNIT[u.lower()]))
     return out | {_WORDS[w] for w in re.findall(r"[a-z]+", s.lower()) if w in _WORDS}
 
 
 def unsupported(sentence: str, source: str) -> set[str]:
-    """句子（中文或英文）里有、原文里没有的数字。中文的 5.4 万 按 54000 核对。"""
+    """句子（中文或英文）里有、原文里没有的数字。5.4 万、54k 按 54000 核对。"""
     src, bad = source_nums(source), set()
 
     def zh(m):
@@ -80,6 +83,7 @@ def unsupported(sentence: str, source: str) -> set[str]:
         return " "
 
     rest = re.sub(rf"({_NUM})\s*(百万|千万|千(?![克米瓦赫帕])|万|亿)", zh, sentence)
+    rest = re.sub(_EN_SCALED, lambda m: " " if _scaled(m[1], _EN_UNIT[m[2].lower()]) in src else m[0], rest)
     return bad | (nums(rest) - src)
 
 
