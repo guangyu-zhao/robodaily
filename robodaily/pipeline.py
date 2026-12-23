@@ -32,11 +32,11 @@ from .common import CONFIG, DATA, ROOT, SITE, UA, append_jsonl, chat, figure_pat
 LABS = CONFIG / "labs.yaml"
 CATS = ["cs.RO", "cs.CV", "cs.LG", "cs.AI"]
 DEEP_N = 36
-# 应急：3090 不在时用服务器 CPU 上的模型跑精简版（精读 14 篇、不做两两比较），约 4-5 小时
+# 应急：3090 不在时用服务器 CPU 上的模型跑精简版（精读 22 篇、不做两两比较），约 7-8 小时（14 篇时约 5-6 小时，模拟只能选中完整流程前 10 里的 6.2 篇，22 篇时 7.0 篇）
 import os as _os
 LITE = _os.environ.get("ROBODAILY_LITE") == "1"
 if LITE:
-    DEEP_N = 14
+    DEEP_N = 22
 TOP_N = 10
 MIN_NEW = 20  # 去重后新候选少于这个数就不出刊（周末、假期）
 TEAM_CAP = 10   # 2026-12-15 起：15 → 10（热度升到 20、主图降到 5，总分仍为 100）
