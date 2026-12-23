@@ -77,6 +77,28 @@ section.more li{margin:4px 0}section.more a{text-decoration:none}section.more a:
 section.more small{color:var(--ink3)}
 footer{color:var(--ink3);font-size:13px;padding:24px 0 50px;border-top:1px solid var(--line);margin-top:30px}
 footer p{margin:6px 0}
+.toc{display:none}
+@media(min-width:1200px){
+.wrap{max-width:1220px;display:grid;grid-template-columns:minmax(0,1fr) 340px;column-gap:36px}
+header{grid-column:1/-1;grid-row:1}
+main{grid-column:1;grid-row:2;min-width:0}
+section.more{grid-column:1;grid-row:3}
+footer{grid-column:1/-1;grid-row:4}
+.side{grid-column:2;grid-row:2/span 2;align-self:start;position:sticky;top:18px;margin-top:22px;max-height:calc(100vh - 36px);overflow-y:auto;scrollbar-width:thin;padding:0 2px 6px}
+.side .stats{margin:0;font-size:13px}
+.side nav.arch{margin-top:12px}
+.toc.ok{display:block;margin-top:12px;padding:12px 8px 10px 14px;background:#fff;border:1px solid var(--line);border-radius:14px;font-size:13px}
+.toc .th{font-weight:700;font-size:13.5px;letter-spacing:.3px;margin:0 0 6px}
+.toc ol{list-style:none;margin:0;padding:0}
+.toc li a{display:grid;grid-template-columns:24px 1fr 26px;gap:6px;align-items:baseline;padding:5px 6px 5px 4px;border-radius:8px;text-decoration:none;color:var(--ink2)}
+.toc li a:hover{background:#f4f2ec;color:var(--ink)}
+.toc li a.on{background:var(--acc2);color:var(--ink)}
+.toc .n{font:700 12px/1.4 "Inter",sans-serif;color:var(--acc)}
+.toc .t{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.4}
+.toc .s{text-align:right;font-variant-numeric:tabular-nums;color:var(--ink3);font-size:12px}
+.toc .tm{display:block;margin:6px 0 0 4px;font-size:12.5px;color:var(--ink3);text-decoration:none}.toc .tm:hover{color:var(--acc)}
+html{scroll-padding-top:16px}
+}
 @media(max-width:640px){.tog .star>span{display:none}h1{font-size:30px}.card{padding:20px 16px}.rk{font-size:24px;min-width:34px}.bars{grid-template-columns:1fr 1fr}.tot b{font-size:24px}}
 </style>
 </head>
@@ -90,14 +112,18 @@ footer p{margin:6px 0}
   <h1><span lang="zh">{{H1_ZH}}</span><span lang="en">{{H1_EN}}</span></h1>
   <p class="sub"><span lang="zh">每天从 arXiv 和 Hugging Face Daily Papers 精选具身智能论文：一张主图，三句话，一个透明的分数。</span>
     <span lang="en">Ten embodied-AI papers a day from arXiv and Hugging Face Daily Papers: one figure, three sentences, a transparent score.</span></p>
+</header>
+<aside class="side">
   <div class="stats"><span lang="zh">{{STATS_ZH}}</span><span lang="en">{{STATS_EN}}</span>{{TOPICS}}</div>
   <nav class="arch">{{ARCHIVE}}</nav>
   <script src="/archive.js" defer></script>
-</header>
+  <nav class="toc" aria-label="contents"><div class="th"><span lang="zh">本期 10 篇</span><span lang="en">In this issue</span></div><ol></ol>
+    <a class="tm" href="#more"><span lang="zh">也值得一看 ↓</span><span lang="en">Also worth a look ↓</span></a></nav>
+</aside>
 <main>
 {{CARDS}}
 </main>
-<section class="more"><h3><span lang="zh">也值得一看</span><span lang="en">Also worth a look</span></h3><ol>{{MORE}}</ol></section>
+<section class="more" id="more"><h3><span lang="zh">也值得一看</span><span lang="en">Also worth a look</span></h3><ol>{{MORE}}</ol></section>
 <footer>
   <p lang="zh">分数由本地大模型读论文前三页给出，仅作阅读参考，<a href="/about.html">评分方法见"关于"</a>。三句话经过数字核对，仍可能有误，请以原文为准。图片版权归原作者。</p>
   <p lang="en">Scores come from a local LLM reading the first three pages and are a reading aid only; <a href="/about.html">see About for how they are computed</a>. Sentences are number-checked but may contain errors. Figures © their authors.</p>
@@ -108,6 +134,15 @@ footer p{margin:6px 0}
 (function(){var b=document.body,k='rd_lang',l=localStorage.getItem(k)||((navigator.language||'').startsWith('zh')?'zh':'en');
 function set(x){b.className=x;document.getElementById('lang').textContent=x==='zh'?'EN':'中文';document.documentElement.lang=x==='zh'?'zh-CN':'en';localStorage.setItem(k,x)}
 set(l);document.getElementById('lang').onclick=function(){set(b.className==='zh'?'en':'zh')};})();
+</script>
+<script>
+// 宽屏侧栏的“本期 10 篇”：从卡片生成（不依赖生成代码），并高亮当前读到的那一篇
+(function(){var ol=document.querySelector('.toc ol'),cs=document.querySelectorAll('article.card');if(!ol||!cs.length)return;var L={};
+cs.forEach(function(c){var t=c.querySelector('h2 a');if(!t)return;var li=document.createElement('li'),a=document.createElement('a');a.href='#'+c.id;
+[['n','.rk'],['t','h2 a'],['s','.tot b']].forEach(function(x){var e=document.createElement('span'),q=c.querySelector(x[1]);e.className=x[0];e.textContent=q?q.textContent:'';a.appendChild(e)});
+li.appendChild(a);ol.appendChild(li);L[c.id]=a});ol.parentNode.classList.add('ok');
+if(!('IntersectionObserver'in window))return;var o=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){for(var k in L)L[k].classList.toggle('on',k===e.target.id)}})},{rootMargin:'-35% 0px -60% 0px'});
+cs.forEach(function(c){o.observe(c)});})();
 </script>
 {{STAR_JS}}
 </body>
