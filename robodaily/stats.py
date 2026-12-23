@@ -2,7 +2,7 @@
 
 daily 是 Nginx 直接发的静态站，没有后端，所以不在请求时记录，而是定时解析日志（日志按天轮转，
 每次读 robodaily.access.log 和 .log.1，按整行哈希去重，所以重复运行、日志轮转都不会重复计数）。
-只记页面打开（首页、每期页面、关于页），不记图片等资源。口径与 RoboFig 后台一致：
+只记页面打开（首页、每期页面、周刊、搜索页、关于页），不记图片等资源。口径与 RoboFig 后台一致：
   - 排除爬虫、脚本和无头浏览器（BOT_UA）；独立访客按 IP 计；按北京时间分天。
   - 来源：链接里的 ?ref=xxx 优先，其次按 Referer 的域名归类。
   - IP 地理位置：DB-IP Lite 本地数据库（与 RoboFig 共用，不把访客 IP 发给第三方）。
@@ -33,7 +33,7 @@ OWN_HOST = "daily.leanrobo.com"
 TZ_OFFSET = 8 * 3600
 SELF_IPS = {"127.0.0.1", "::1", "129.80.0.35"}  # 本机（自测请求）不计入
 BOT_UA = ("bot", "spider", "crawl", "headless", "python", "curl", "wget", "go-http", "scan", "preview")
-PAGE_RE = re.compile(r"^/(index\.html|about\.html|\d{4}-\d\d-\d\d/(index\.html)?)?$")
+PAGE_RE = re.compile(r"^/(index\.html|about\.html|search\.html|(\d{4}-\d\d-\d\d|weekly/\d{4}-W\d\d)/(index\.html)?)?$")
 LINE_RE = re.compile(r'^(\S+) \S+ \S+ \[([^\]]+)\] "(\S+) (\S+) [^"]*" (\d{3}) \S+ "([^"]*)" "([^"]*)"')
 
 # 来源渠道（与 RoboFig 相同）

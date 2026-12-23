@@ -5,7 +5,7 @@
 2. triage  —— 只看标题和摘要：相关性（core / adjacent / diffusion / off）、标签、初筛兴趣分 1–10
 3. deep    —— 初筛前 DEEP_N 篇下载 PDF：抽作者单位、实验证据、开源情况、新意/重要性/证据三项 1–5 分和入选理由；
               tldr 生成"问题 / 方法 / 结果"三句（带数字核对）；figure 抽 Figure 1，figscore 给主图打分
-4. rank    —— 总分 100 = 研究质量 50 + 真机 5 + 开源 10 + 团队 ≤15（config/labs.yaml）+ HF 热度 10 + 主图 10
+4. rank    —— 总分 100 = 研究质量 50 + 真机 5 + 开源 10 + 团队 ≤10（config/labs.yaml）+ HF 热度 20 + 主图 5
 5. render  —— site/<date>/index.html，site/index.html 是最新一期
 
 用法：python -m robodaily run [--url URL]；只重新生成页面：python -m robodaily render [DATE]
@@ -272,10 +272,9 @@ def _figure(aid: str, p, title: str, url: str) -> dict:
 
 def _fix_why(rev: dict, src_text: str, url: str) -> dict:
     """入选理由里出现原文前几页没有的数字（模型凭记忆或臆造）时，让模型去掉这些数字重写。"""
-    from .tldr import nums as _nums
-    src = _nums(src_text)
+    from .tldr import unsupported
     for _ in range(2):
-        bad = _nums(rev["why_en"] + " " + rev["why_zh"]) - src
+        bad = unsupported(rev["why_en"] + " " + rev["why_zh"], src_text)
         if not bad:
             return rev
         sch = {"type": "object", "properties": {"why_en": {"type": "string", "maxLength": 240},
@@ -284,7 +283,7 @@ def _fix_why(rev: dict, src_text: str, url: str) -> dict:
                               f"{', '.join(sorted(bad))} (they are not supported by the paper text). Keep other content.\n"
                               f"why_en: {rev['why_en']}\nwhy_zh: {rev['why_zh']}\nReturn JSON {{\"why_en\": ..., \"why_zh\": ...}}.",
                          sch, 300, 0.0))
-    if _nums(rev["why_en"] + " " + rev["why_zh"]) - src:
+    if unsupported(rev["why_en"] + " " + rev["why_zh"], src_text):
         rev["why_unchecked"] = True
     return rev
 
@@ -445,7 +444,7 @@ def render(day: str, rows: list[dict], more: list[dict], stats: dict, week: str 
             links.append(f'<a href="{_e(c["project"])}">Project</a>')
         if "hf" in c["src"]:
             links.append(f'<a href="https://huggingface.co/papers/{c["id"]}">HF ▲{c.get("hf_upvotes", 0)}</a>')
-        affs = d["affiliations"][:5]
+        affs = d["affiliations"]  # REVIEW_SCHEMA 已限制最多 8 个
         authors = ", ".join(c["authors"][:6]) + (" et al." if len(c["authors"]) > 6 else "")
         orgs, _ = _load_labs()
         hit = lambda a: any(rx.search(a) for _, rx, _ in orgs)  # noqa: E731
@@ -571,6 +570,13 @@ def run(url: str | None = None) -> None:
     # 已经发布过的一期不再重跑：否则之后新出现的 HF 论文会被并进那一期，改掉已发布的排名
     if published(day):
         print(f"[robodaily] {day} already published, no new issue", flush=True)
+        from . import weekly
+        weekly.maybe_run(url)
+        return
+    # 重试之后仍然没有 arXiv 论文（假期，或推迟超过 4 小时）：不能只用 HF 的论文出刊。
+    # 否则会写下 final.json，等 arXiv 真正公布后，重跑和回补都会把这一期当成"已发布"跳过
+    if no_arxiv(day, cands):
+        print(f"[robodaily] {day}: no arXiv papers in the feed, no issue today", flush=True)
         from . import weekly
         weekly.maybe_run(url)
         return
