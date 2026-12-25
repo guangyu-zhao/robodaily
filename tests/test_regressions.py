@@ -95,6 +95,26 @@ class FigureTest(unittest.TestCase):
         self.assertLess(info["bbox"][1], 301)
         self.assertGreater(info["bbox"][3], 439)
 
+    def test_narrow_bar_next_to_caption_links_figure(self):
+        """2612.39768: the only element near the caption is a 3.5 pt bar; the wide bar above it is > GAP away."""
+        with tempfile.TemporaryDirectory() as d:
+            art = pymupdf.open()
+            p = art.new_page(width=460, height=150)
+            p.draw_rect((0, 0, 460, 150), color=None, fill=(.6, .8, 1))
+            png = p.get_pixmap().tobytes("png")
+            doc = pymupdf.open()
+            page = doc.new_page()
+            page.insert_image((70, 150, 530, 300), stream=png)
+            page.draw_rect((200, 308, 450, 319), color=None, fill=(.7, .7, .7))
+            page.draw_rect((200, 328, 203.5, 339), color=None, fill=(0, .5, .5))
+            page.insert_text((70, 365), "Fig. 1. Overview of the method.", fontsize=10)
+            f = str(Path(d) / "p.pdf")
+            doc.save(f)
+            _, info = figure.extract_one(f)
+        self.assertEqual(info["status"], "ok")
+        self.assertLess(info["bbox"][1], 155)
+        self.assertGreater(info["bbox"][3], 338)
+
 
 class PageTest(unittest.TestCase):
     def test_counted_pages(self):

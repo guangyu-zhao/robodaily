@@ -80,6 +80,11 @@ def _h_overlap(a: pymupdf.Rect, b: pymupdf.Rect) -> bool:
     return min(a.x1, b.x1) - max(a.x0, b.x0) > 5
 
 
+def _h_touch(r: pymupdf.Rect, ref: pymupdf.Rect) -> bool:
+    """聚类用：窄元素（如 3pt 宽的短柱、竖线）完整落在 ref 横向范围内也算重叠，否则 >5pt 的门槛把它挡在外面。"""
+    return _h_overlap(r, ref) or (r.width < 10 and ref.x0 - 1 <= r.x0 and r.x1 <= ref.x1 + 1)
+
+
 def text_blocks(page: pymupdf.Page, caption: pymupdf.Rect):
     """把文本块分成 (labels, others)。
 
@@ -164,7 +169,7 @@ def grow_region(caption, graphics, labels, bodies, direction):
             for r in list(pool):
                 if need_region and region is None:
                     continue
-                if gap(r) >= max_gap or not (_h_overlap(r, ref) or _h_overlap(r, caption)):
+                if gap(r) >= max_gap or not (_h_touch(r, ref) or _h_touch(r, caption)):
                     continue
                 if need_region and not (region.x0 - 5 <= r.x0 and r.x1 <= region.x1 + 5):
                     continue  # 标注必须横向落在图内
