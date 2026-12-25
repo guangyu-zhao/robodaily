@@ -419,6 +419,60 @@ def _fill(text: str, parts: dict) -> str:
     return text
 
 
+# 中文和英文、数字相接处加一个空格（"至90.6%" → "至 90.6%"）。模型写的中文 96% 的地方没加；
+# 浏览器的 text-autospace 只有较新的 Chrome / Safari 支持，安卓上的微信、小红书内置浏览器往往不支持，会挤在一起。
+_CJK = "[\u2e80-\u2fdf\u3040-\u30ff\u3100-\u312f\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]"
+_SP1 = re.compile(f"({_CJK})([A-Za-z0-9])")
+_SP2 = re.compile(f"([A-Za-z0-9%\u2030\u00b0\u00d7])({_CJK})")
+
+
+# 卡片上的机构只放缩写，全称放在 <abbr title> 里（悬停 / 长按可见）。对照表 config/aff_short.yaml；
+# 表里没有的去掉 Inc. / Ltd. 等后缀后照原样显示，较长的记到 data/aff_unmapped.txt，定期补表。
+AFF_FILE = CONFIG / "aff_short.yaml"
+AFF_UNMAPPED = DATA / "aff_unmapped.txt"
+_AFF_MAP: dict | None = None
+_AFF_SUFFIX = re.compile(r",?\s+(Inc\.?|Ltd\.?|Co\., Ltd\.?|AG|GmbH|LLC|Corp\.?)$")
+_AFF_PAREN = re.compile(r"\s\(([A-Z][A-Za-z0-9&.-]{1,11})\)$")
+
+
+def aff_short(a: str) -> str:
+    global _AFF_MAP
+    if _AFF_MAP is None:
+        raw = yaml.safe_load(AFF_FILE.read_text()) if AFF_FILE.exists() else None
+        _AFF_MAP = {str(k).strip().lower(): str(v).strip() for k, v in (raw or {}).items()}
+    a = (a or "").strip()
+    if a.lower() in _AFF_MAP:
+        return _AFF_MAP[a.lower()]
+    m = _AFF_PAREN.search(a)  # "German Aerospace Center (DLR)" → DLR；"HKUST (GZ)" 这种前面已是缩写的不动
+    if m and len(a[:m.start()]) > 16 and " " in a[:m.start()]:
+        return m[1]
+    s = _AFF_SUFFIX.sub("", a)
+    if len(s) > 22:
+        seen = set(AFF_UNMAPPED.read_text().splitlines()) if AFF_UNMAPPED.exists() else set()
+        if a not in seen:
+            with AFF_UNMAPPED.open("a") as f:
+                f.write(a + "\n")
+    return s
+
+
+def _aff_html(affs: list[str], hit) -> str:
+    out: dict[str, list] = {}   # 缩写 -> [全称们, 是否命中团队名单]；同一篇里两个写法缩成同一个缩写时只显示一次
+    for a in affs:
+        k = aff_short(a)
+        e = out.setdefault(k, [[], False])
+        e[0].append(a); e[1] = e[1] or hit(a)
+    parts = []
+    for k, (full, h) in out.items():
+        t = " / ".join(dict.fromkeys(f for f in full if f != k))
+        s = f'<abbr title="{_e(t)}">{_e(k)}</abbr>' if t else _e(k)
+        parts.append(f'<span class=hit>{s}</span>' if h else s)
+    return " · ".join(parts)
+
+
+def _zh(t: str) -> str:
+    return _SP2.sub(r"\1 \2", _SP1.sub(r"\1 \2", t or ""))
+
+
 def render(day: str, rows: list[dict], more: list[dict], stats: dict, week: str | None = None) -> None:
     """day = 期号日期；week（如 2026-W50）不为空时生成周刊 site/weekly/<week>/。"""
     tpl = (ROOT / "robodaily" / "templates" / "daily.html").read_text()
@@ -435,7 +489,7 @@ def render(day: str, rows: list[dict], more: list[dict], stats: dict, week: str 
         tl = d["tldr"]
         img = _img(c["id"], outdir)
         bars = "".join(f'<div class=bar title="{_e(LAB[k][1])}"><span class=bl><b lang=zh>{LAB[k][0]}</b><b lang=en>{LAB[k][1]}</b></span>'
-                       f'<i><u style="width:{v / LAB[k][2] * 100:.0f}%"></u></i><span class=bv>{v:g}</span></div>'
+                       f'<i><u style="width:{v / LAB[k][2] * 100:.0f}%"></u></i><span class=bv>{v:.1f}</span></div>'
                        for k, v in s["parts"].items())
         links = [f'<a href="https://arxiv.org/abs/{c["id"]}">arXiv</a>', f'<a href="https://arxiv.org/pdf/{c["id"]}">PDF</a>']
         if c.get("github"):
@@ -452,12 +506,12 @@ def render(day: str, rows: list[dict], more: list[dict], stats: dict, week: str 
 <div class=head><div class=rk>{i:02d}</div><div class=ht>
 <h2><a href="https://arxiv.org/abs/{c['id']}">{_e(c['title'])}</a></h2>
 <div class=au>{_e(authors)}</div>
-<div class=af>{' · '.join(f'<span class=hit>{_e(a)}</span>' if hit(a) else _e(a) for a in affs)}</div>
+<div class=af>{_aff_html(affs, hit)}</div>
 <div class=tags>{''.join(f'<span>{_e(t)}</span>' for t in r['t']['tags'])}</div>
 </div><div class=tot><b>{s['total']:.0f}</b><small>/100</small></div></div>
-<p class=why><span lang=zh>{_e(d['why_zh'])}</span><span lang=en>{_e(d['why_en'])}</span></p>
+<p class=why><span lang=zh>{_e(_zh(d['why_zh']))}</span><span lang=en>{_e(d['why_en'])}</span></p>
 {f'<figure><img loading=lazy src="{img}" alt="Figure 1"></figure>' if img else ''}
-<ol class=tl lang=zh><li><b>问题</b>{_e(tl['problem_zh'])}</li><li><b>方法</b>{_e(tl['idea_zh'])}</li><li><b>结果</b>{_e(tl['result_zh'])}</li></ol>
+<ol class=tl lang=zh><li><b>问题</b>{_e(_zh(tl['problem_zh']))}</li><li><b>方法</b>{_e(_zh(tl['idea_zh']))}</li><li><b>结果</b>{_e(_zh(tl['result_zh']))}</li></ol>
 <ol class=tl lang=en><li><b>Problem</b>{_e(tl['problem'])}</li><li><b>Idea</b>{_e(tl['idea'])}</li><li><b>Result</b>{_e(tl['result'])}</li></ol>
 <div class=foot><div class=bars>{bars}</div><div class=links>{' '.join(links)}</div></div>
 {_rel_html(rel.get(c["id"]))}</article>""")
@@ -528,6 +582,8 @@ def write_archive() -> None:
         + "</urlset>\n")
     shutil.copyfile(ROOT / "robodaily" / "templates" / "archive.js", SITE / "archive.js")
     shutil.copyfile(ROOT / "robodaily" / "templates" / "badge.svg", SITE / "badge.svg")  # README 用的作者徽章
+    # 字体放在本站（不连 Google Fonts，国内打开不卡）：标题用 Roboto Serif + 思源宋体子集，正文英文 Inter。均为 OFL 授权
+    shutil.copytree(ROOT / "robodaily" / "static" / "fonts", SITE / "fonts", dirs_exist_ok=True)
 
 
 def _archive(key: str) -> str:

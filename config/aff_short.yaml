@@ -1,0 +1,256 @@
+# 机构显示名：卡片上只放缩写（或常用简称），全称放在鼠标悬停 / 长按提示里。
+# 规则：用业内通用的缩写或简称；没有通用缩写的不自造字母缩写，宁可用短一点的名字或上级机构的通用缩写。
+# 不在表里的机构：括号里有缩写就用括号里的（如 "German Aerospace Center (DLR)" → DLR），否则去掉 Inc./Ltd./AG 等后缀，
+# 仍然显示全称，并记到 data/aff_unmapped.txt，定期补进这张表。匹配不区分大小写，忽略首尾空格。
+# 团队加分（labs.yaml）仍然按全称匹配，和这里无关。
+
+# ---- 中国内地 ----
+Tsinghua University: THU
+Tsinghua Shenzhen International Graduate School, Tsinghua University: THU SIGS
+Peking University: PKU
+CFCS, Peking University: PKU CFCS
+Shanghai Jiao Tong University: SJTU
+SJTU-Sharpa Joint Lab for Embodied AI, SJTU: SJTU-Sharpa Lab
+SJTU-Sharpa Joint Lab for Embodied AI: SJTU-Sharpa Lab
+Zhejiang University: ZJU
+Fudan University: Fudan
+Nanjing University: NJU
+Nanjing University of Science and Technology: NJUST
+Nanjing Tech University: Nanjing Tech
+Beihang University: BUAA
+Beijing Institute of Technology: BIT
+Beijing Jiaotong University: BJTU
+Beijing University of Posts and Telecommunications: BUPT
+Beijing University of Technology: BJUT
+University of Science and Technology Beijing: USTB
+Renmin University of China: RUC
+University of Science and Technology of China: USTC
+Harbin Institute of Technology: HIT
+Harbin Institute of Technology, Shenzhen: HIT Shenzhen
+Xi'an Jiaotong University: XJTU
+Xi'an University of Electronic Science and Technology: Xidian
+Northwestern Polytechnical University: NWPU
+Huazhong University of Science and Technology: HUST
+Wuhan University: WHU
+Wuhan University of Technology: WUT
+Sun Yat-sen University: SYSU
+South China University of Technology: SCUT
+Southern University of Science and Technology: SUSTech
+Shenzhen University: SZU
+Shenzhen University of Advanced Technology: SUAT
+Shenzhen MSU-BIT University: SMBU
+Shenzhen Institutes of Advanced Technology: SIAT
+ShanghaiTech University: ShanghaiTech
+Tongji University: Tongji
+Southeast University: SEU
+Nankai University: Nankai
+Shandong University: SDU
+Jilin University: JLU
+Chongqing University: CQU
+Hunan University: HNU
+Xiamen University: XMU
+Ningbo University: NBU
+Westlake University: Westlake
+University of Electronic Science and Technology of China: UESTC
+Eastern Institute of Tech., Ningbo: EIT Ningbo
+Chinese Academy of Sciences: CAS
+Institute of Automation, Chinese Academy of Sciences: CASIA
+Institute of AI for Industries, Chinese Academy of Sciences: CAS
+University of Chinese Academy of Sciences: UCAS
+University of the Chinese Academy of Sciences: UCAS
+Shanghai Artificial Intelligence Laboratory: Shanghai AI Lab
+Shanghai AI Laboratory: Shanghai AI Lab
+Shanghai Innovation Institute: SII
+Shanghai Qi Zhi Institute: Qi Zhi Institute
+Beijing Academy of Artificial Intelligence: BAAI
+Beijing Institute for General Artificial Intelligence: BIGAI
+Beijing Zhongguancun Academy: Zhongguancun Academy
+Beijing Key Laboratory of Embodied Intelligence Foundation Models: Beijing Key Lab of Embodied AI
+Beijing Humanoid Robot Innovation Center: Beijing Humanoid Center
+Institute of Artificial Intelligence (TeleAI), China Telecom: TeleAI
+TeleAI, China Telecom: TeleAI
+Ruijin Hospital: Ruijin Hospital
+Shanghai MicroPort MedBot: MicroPort MedBot
+
+# ---- 港澳台 ----
+The University of Hong Kong: HKU
+The Chinese University of Hong Kong: CUHK
+The Chinese University of Hong Kong, Shenzhen: CUHK-Shenzhen
+SSE, CUHKSZ: CUHK-Shenzhen
+The Hong Kong University of Science and Technology: HKUST
+The Hong Kong University of Science and Technology (Guangzhou): HKUST (GZ)
+HKUST (Guangzhou): HKUST (GZ)
+HKUST(GZ): HKUST (GZ)
+The Hong Kong Polytechnic University: PolyU
+Hong Kong Polytechnic University: PolyU
+HK Polytechnic University: PolyU
+City University of Hong Kong: CityUHK
+University of Macau: UMacau
+
+# ---- 企业 ----
+NVIDIA Research: NVIDIA
+Sharpa Robotics: Sharpa
+SenseTime Research: SenseTime
+AGIBOT: AgiBot
+AGIBOT X-Lab: AgiBot X-Lab
+Alibaba Group: Alibaba
+AMAP, Alibaba: Alibaba AMAP
+Robbyant, Ant Group: Robbyant
+Ant AI Security Lab: Ant Group
+Robotics X, Tencent: Tencent Robotics X
+KlingAI Research: Kling AI
+Xiaomi Robotics: Xiaomi
+XPENG Robotics: XPENG
+OPPO Research Institute: OPPO
+Lenovo Robotics Lab: Lenovo
+Honor Robotics Team: Honor
+Li Auto Inc.: Li Auto
+Beijing FiveAges Technology: FiveAges
+GensPI Technology: GensPI
+Style3D Research: Style3D
+Noematrix Ltd.: Noematrix
+SunRising AI Ltd.: SunRising AI
+VGI Labs Co., Ltd.: VGI Labs
+Raytron Technology Co., Ltd.: Raytron
+Magenta Labs, Impossible Inc.: Magenta Labs
+Phantrix Research: Phantrix
+Maincode Research: Maincode
+Neural Motion Inc.: Neural Motion
+Physical AI Stealth Startup: Stealth startup
+Kairos Team: Kairos
+Simplexity Robotics: Simplexity
+BYBOT Robotics: BYBOT
+Noitom Robotics: Noitom
+Tars Robotics: TARS Robotics
+Microsoft Research: MSR
+Microsoft Research Asia: MSRA
+FAIR at Meta: Meta FAIR
+Samsung Research America: Samsung Research
+Toyota Research Institute: TRI
+Robotics and AI Institute: RAI Institute
+Allen Institute for AI: Ai2
+Allen Institute for Artificial Intelligence: Ai2
+Blue River Technology: Blue River
+Intuitive Surgical Inc.: Intuitive Surgical
+Siemens AG: Siemens
+ANYbotics AG: ANYbotics
+Gravis Robotics AG: Gravis Robotics
+Flexion Robotics AG: Flexion
+Foundation Future Industries: Foundation
+Independent Researcher: Independent
+
+# ---- 北美 ----
+Stanford University: Stanford
+UC Berkeley: UC Berkeley
+University of California, Berkeley: UC Berkeley
+University of California, San Diego: UCSD
+UC San Diego: UCSD
+University of California, Irvine: UC Irvine
+Massachusetts Institute of Technology: MIT
+Carnegie Mellon University: CMU
+University of Southern California: USC
+USC Physical Superintelligence Lab: USC
+University of Washington: UW
+Washington University in St. Louis: WashU
+New York University: NYU
+University of Illinois Urbana-Champaign: UIUC
+Johns Hopkins University: JHU
+Princeton University: Princeton
+Yale University: Yale
+Brown University: Brown
+Columbia University: Columbia
+Cornell University: Cornell
+Purdue University: Purdue
+Georgia Institute of Technology: Georgia Tech
+Texas A&M University: Texas A&M
+The University of Texas at Austin: UT Austin
+The University of Texas at Dallas: UT Dallas
+University of North Carolina at Chapel Hill: UNC
+University of Pennsylvania: UPenn
+University of Michigan: UMich
+University of Maryland, College Park: UMD
+University of Colorado Boulder: CU Boulder
+University of Wisconsin - Madison: UW–Madison
+University of Wisconsin–Madison: UW–Madison
+University of Massachusetts at Amherst: UMass Amherst
+University of Massachusetts Amherst: UMass Amherst
+University of Minnesota - Twin Cities: UMN
+University of Connecticut: UConn
+University of Pittsburgh: Pitt
+University of Chicago: UChicago
+University of Utah: Utah
+University of Houston: Houston
+University of Louisville: Louisville
+Arizona State University: ASU
+Northeastern University: Northeastern
+Northwestern University: Northwestern
+Vanderbilt University: Vanderbilt
+Tulane University: Tulane
+University of Toronto: UofT
+University of Waterloo: Waterloo
+McGill University: McGill
+Simon Fraser University: SFU
+Université de Montréal: UdeM
+Mila – Quebec AI Institute: Mila
+Fulton Science Academy Private School: Fulton Science Academy
+
+# ---- 欧洲 ----
+ETH Zürich: ETH Zurich
+Technical University of Munich: TUM
+Technical University of Darmstadt: TU Darmstadt
+Delft University of Technology: TU Delft
+University of Technology Nuremberg: UTN
+University of Stuttgart: Stuttgart
+University of Freiburg: Freiburg
+Institute for Machine Vision University of Applied Sciences Kempten: Kempten UAS
+Max Planck Institute for Informatics: MPI-INF
+German Aerospace Center (DLR): DLR
+ZUSE School ELIZA: ELIZA
+University of Cambridge: Cambridge
+University of Oxford: Oxford
+Oxford University: Oxford
+Imperial College London: Imperial
+University College London: UCL
+King's College London: KCL
+University of Manchester: Manchester
+The University of Manchester: Manchester
+University of Bristol: Bristol
+University of Bath: Bath
+University of Glasgow: Glasgow
+University of Nottingham: Nottingham
+University of Sussex: Sussex
+University of Exeter: Exeter
+KTH Royal Institute of Technology: KTH
+University of Oulu: Oulu
+University of Trento: Trento
+IIT, Comillas: IIT Comillas
+École normale supérieure: ENS
+PSL Research University: PSL
+
+# ---- 亚太其他 ----
+National University of Singapore: NUS
+Nanyang Technological University: NTU
+Nanyang Technology University: NTU
+S-Lab, Nanyang Technological University: NTU S-Lab
+MARS Lab, Nanyang Technological University: NTU MARS Lab
+Singapore Management University: SMU
+A*STAR, Singapore: A*STAR
+A*STAR Institute of Advanced Intelligence and Computing: A*STAR
+Korea Advanced Institute of Science & Technology: KAIST
+Seoul National University: SNU
+Hanyang University: Hanyang
+Keimyung University: Keimyung
+Electronics and Telecommunications Research Institute: ETRI
+Institute of Science Tokyo: Science Tokyo
+VinUniversity: VinUni
+University of Science, VNU-HCM: VNU-HCM
+National University of Defense Technology: NUDT
+Mohamed bin Zayed University of Artificial Intelligence: MBZUAI
+Australian National University: ANU
+Monash University: Monash
+The University of Sydney: USYD
+University of Sydney: USYD
+The University of Melbourne: UniMelb
+University of Adelaide: Adelaide
+Swinburne University of Technology: Swinburne
+University of Brasília: UnB
